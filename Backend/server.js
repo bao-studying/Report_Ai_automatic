@@ -1,5 +1,5 @@
 /**
- * server.js — FinSight AI: Entry point duy nhất (MongoDB Edition)
+ * server.js — FinSight AI Server (MongoDB + Basic Auth Edition)
  * Chạy: node server.js
  */
 
@@ -7,6 +7,7 @@ require("dotenv").config();
 const express = require("express");
 const cors = require("cors");
 const mongoose = require("mongoose");
+const auth = require("basic-auth"); // npm install basic-auth
 
 const Report = require("./models/Report");
 const { analyzeMarketWithAI } = require("./ai-engine");
@@ -14,12 +15,15 @@ const { printReport } = require("./reporter");
 const { fetchNewsWithFallback } = require("./search-service");
 
 // ─── Cấu hình ─────────────────────────────────────────────────────────────────
-const PORT = process.env.PORT || 5000;
-const MONGO_URI =
-  process.env.MONGO_URI || "mongodb://localhost:27017/finsight_ai";
+const PORT = process.env.PORT || 10000;
+const MONGO_URI = process.env.MONGO_URI;
+
 const INTERVAL_MS = process.env.INTERVAL_HOURS
   ? parseInt(process.env.INTERVAL_HOURS) * 3600000
-  : 6 * 3600000;
+  : 72 * 3600000; // Mặc định 72 giờ (3 ngày)
+
+const ADMIN_USER = process.env.ADMIN_USER || "bao_admin";
+const ADMIN_PASS = process.env.ADMIN_PASS || "finsight2026";
 
 const SEARCH_QUERIES = [
   "thị trường tài chính Việt Nam 2026 cơ hội đầu tư",
@@ -35,7 +39,7 @@ const pipelineState = {
   lastRun: null,
   lastSuccess: null,
   lastError: null,
-  nextRun: null,
+  nextRun: new Date(Date.now() + INTERVAL_MS).toISOString(),
 };
 
 // ══════════════════════════════════════════════════════════════════════════════
@@ -43,36 +47,66 @@ const pipelineState = {
 // ══════════════════════════════════════════════════════════════════════════════
 async function connectDB() {
   try {
-    await mongoose.connect(MONGO_URI, { serverSelectionTimeoutMS: 5000 });
+    await mongoose.connect(MONGO_URI, { serverSelectionTimeoutMS: 10000 });
     console.log("🍃 MongoDB Connected: FinSight Database");
   } catch (err) {
     console.error("🔥 Không thể kết nối MongoDB:", err.message);
-    console.error(
-      "   👉 Kiểm tra MONGO_URI trong .env hoặc MongoDB có đang chạy không.",
-    );
-    process.exit(1); // ✅ Dừng hẳn nếu DB lỗi, tránh crash ngầm sau này
+    console.error("   👉 Kiểm tra MONGO_URI trong .env");
+    process.exit(1);
   }
 }
 
 // ══════════════════════════════════════════════════════════════════════════════
-//  EXPRESS API
+//  MIDDLEWARE BẢO MẬT — Basic Auth
+// ══════════════════════════════════════════════════════════════════════════════
+const authMiddleware = (req, res, next) => {
+  const user = auth(req);
+  if (!user || user.name !== ADMIN_USER || user.pass !== ADMIN_PASS) {
+    res.set("WWW-Authenticate", 'Basic realm="FinSight Admin"');
+    return res.status(401).send("❌ Bạn cần đăng nhập để truy cập.");
+  }
+  next();
+};
+
+// ══════════════════════════════════════════════════════════════════════════════
+//  EXPRESS APP
 // ══════════════════════════════════════════════════════════════════════════════
 const app = express();
 app.use(cors());
 app.use(express.json());
 
-/** GET /api/reports — Danh sách 20 báo cáo gần nhất (metadata) */
-app.get("/api/reports", async (_req, res) => {
+// ── Public routes ──
+app.get("/", (req, res) => {
+  res.send(`
+    <div style="font-family: system-ui; text-align: center; padding: 60px 20px; background: #0a0a0a; color: #ddd;">
+      <h1 style="color: #D4AF37;">🚀 FinSight AI Server</h1>
+      <p><strong>Trạng thái:</strong> Đang chạy</p>
+      <p>Chu kỳ tự động: <strong>${INTERVAL_MS / 3600000} giờ</strong></p>
+      <p style="margin-top: 20px;">
+        <a href="/api/status" style="color: #D4AF37;">→ Xem trạng thái Pipeline</a><br>
+        <a href="/api/reports" style="color: #D4AF37;">→ Xem danh sách báo cáo (yêu cầu đăng nhập)</a>
+      </p>
+      <p style="font-size: 12px; margin-top: 40px; color: #555;">
+        Protected by Basic Auth • ${new Date().toLocaleString("vi-VN")}
+      </p>
+    </div>
+  `);
+});
+
+app.get("/ping", (req, res) => res.send("pong"));
+
+// ── Protected routes ──
+app.get("/api/reports", authMiddleware, async (_req, res) => {
   try {
     const reports = await Report.find()
       .select("timestamp insights.system_thinking.market_sentiment_macro")
       .sort({ timestamp: -1 })
       .limit(20)
-      .lean(); // ✅ .lean() trả plain object, nhanh hơn Mongoose document
+      .lean();
 
     res.json(
       reports.map((r) => ({
-        id: r._id, // ✅ Dùng _id — App.jsx gọi getReportDetail(id)
+        id: r._id,
         timestamp: r.timestamp,
         sentiment: r.insights?.system_thinking?.market_sentiment_macro || "N/A",
       })),
@@ -82,23 +116,21 @@ app.get("/api/reports", async (_req, res) => {
   }
 });
 
-/** GET /api/reports/:id — Chi tiết 1 báo cáo theo MongoDB _id */
-app.get("/api/reports/:id", async (req, res) => {
+app.get("/api/reports/:id", authMiddleware, async (req, res) => {
   try {
-    const report = await Report.findById(req.params.id).lean(); // ✅ .lean()
+    const report = await Report.findById(req.params.id).lean();
     if (!report)
       return res.status(404).json({ error: "Báo cáo không tồn tại" });
+
     res.json(report);
   } catch (err) {
-    // ✅ Phân biệt lỗi ID không hợp lệ vs lỗi server
     if (err.name === "CastError")
       return res.status(400).json({ error: "ID không hợp lệ" });
     res.status(500).json({ error: "Lỗi server" });
   }
 });
 
-/** GET /api/status — Trạng thái pipeline */
-app.get("/api/status", async (_req, res) => {
+app.get("/api/status", authMiddleware, async (_req, res) => {
   try {
     const count = await Report.countDocuments();
     res.json({
@@ -106,19 +138,23 @@ app.get("/api/status", async (_req, res) => {
       intervalHours: INTERVAL_MS / 3600000,
       reportsCount: count,
     });
-  } catch {
-    res.status(500).json({ error: "Lỗi lấy trạng thái" });
+  } catch (err) {
+    res.status(500).json({ error: "Lỗi lấy trạng thái pipeline" });
   }
 });
 
-/** POST /api/run — Trigger pipeline thủ công */
-app.post("/api/run", (_req, res) => {
-  if (pipelineState.isRunning)
+app.post("/api/run", authMiddleware, (req, res) => {
+  if (pipelineState.isRunning) {
     return res
       .status(409)
       .json({ message: "Pipeline đang chạy, vui lòng đợi." });
-  res.json({ message: "Pipeline đã được kích hoạt. Theo dõi tại /api/status" });
-  runPipeline(); // Không await — chạy nền
+  }
+
+  res.json({
+    message: "Pipeline đã được kích hoạt thành công. Theo dõi tại /api/status",
+  });
+
+  runPipeline(); // Chạy nền
 });
 
 // ══════════════════════════════════════════════════════════════════════════════
@@ -148,14 +184,15 @@ async function collectMarketData() {
         }
       }
     } catch (err) {
-      console.error(`   ❌ Thất bại hoàn toàn: ${err.message}`);
+      console.error(`   ❌ Query thất bại: ${err.message}`);
     }
   }
 
-  if (allArticles.length === 0)
+  if (allArticles.length === 0) {
     throw new Error("Không thu thập được dữ liệu từ bất kỳ Search API nào.");
+  }
 
-  console.log(`\n✅ Tổng cộng: ${allArticles.length} bài báo (unique)\n`);
+  console.log(`✅ Tổng cộng: ${allArticles.length} bài báo (unique)\n`);
 
   return allArticles.slice(0, 50).map((item, i) => ({
     id: i + 1,
@@ -170,7 +207,7 @@ async function collectMarketData() {
 
 async function runPipeline() {
   if (pipelineState.isRunning) {
-    console.log("⏳ Pipeline đang chạy, bỏ qua.");
+    console.log("⏳ Pipeline đang chạy, bỏ qua lần này.");
     return;
   }
 
@@ -190,7 +227,6 @@ async function runPipeline() {
 
     printReport(insights);
 
-    // ✅ Dùng Date object thay vì string để đúng với schema
     const report = await Report.create({
       timestamp: new Date(),
       insights,
@@ -200,20 +236,20 @@ async function runPipeline() {
     pipelineState.lastSuccess = new Date().toISOString();
     pipelineState.nextRun = new Date(Date.now() + INTERVAL_MS).toISOString();
 
-    console.log(`\n💾 ✅ Đã lưu DB: Report ID [${report._id}]`);
+    console.log(`💾 Đã lưu báo cáo mới vào DB → ID: ${report._id}`);
     console.log(
-      `⏰ Lần tiếp: ${new Date(pipelineState.nextRun).toLocaleString("vi-VN")}\n`,
+      `⏰ Lần chạy tiếp theo: ${new Date(pipelineState.nextRun).toLocaleString("vi-VN")}\n`,
     );
   } catch (err) {
     pipelineState.lastError = err.message;
-    console.error("\n🔥 LỖI PIPELINE:", err.message);
+    console.error("🔥 LỖI PIPELINE:", err.message);
   } finally {
     pipelineState.isRunning = false;
   }
 }
 
 // ══════════════════════════════════════════════════════════════════════════════
-//  GRACEFUL SHUTDOWN — Ctrl+C / SIGTERM
+//  GRACEFUL SHUTDOWN
 // ══════════════════════════════════════════════════════════════════════════════
 async function shutdown(signal) {
   console.log(`\n🛑 Nhận ${signal} — Đang đóng kết nối...`);
@@ -221,24 +257,32 @@ async function shutdown(signal) {
   console.log("🍃 MongoDB đã ngắt kết nối an toàn.");
   process.exit(0);
 }
+
 process.on("SIGINT", () => shutdown("SIGINT"));
 process.on("SIGTERM", () => shutdown("SIGTERM"));
 
 // ══════════════════════════════════════════════════════════════════════════════
-//  KHỞI ĐỘNG
+//  KHỞI ĐỘNG SERVER
 // ══════════════════════════════════════════════════════════════════════════════
 (async () => {
-  await connectDB(); // ✅ Kết nối DB trước, nếu lỗi thì dừng
+  await connectDB();
 
   app.listen(PORT, () => {
     console.log("==========================================");
     console.log("🚀  FINSIGHT AI SERVER — KHỞI ĐỘNG");
     console.log(`🌐  API: http://localhost:${PORT}`);
-    console.log(`🔁  Chu kỳ: mỗi ${INTERVAL_MS / 3600000} giờ`);
+    console.log(`🔁  Chu kỳ tự động: ${INTERVAL_MS / 3600000} giờ`);
     console.log("==========================================\n");
   });
 
-  // ✅ Không await — pipeline chạy nền, server sẵn sàng nhận request ngay
-  runPipeline();
+  // KHÔNG gọi runPipeline() ngay lập tức
+  // Chỉ chạy theo lịch setInterval (hoặc qua nút /api/run)
   setInterval(runPipeline, INTERVAL_MS);
+
+  console.log(
+    `⏰ Pipeline sẽ tự động chạy sau mỗi ${INTERVAL_MS / 3600000} giờ.`,
+  );
+  console.log(
+    `   Lần chạy đầu tiên có thể kích hoạt thủ công qua POST /api/run`,
+  );
 })();
