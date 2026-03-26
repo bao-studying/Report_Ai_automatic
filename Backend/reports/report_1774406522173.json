@@ -1,0 +1,380 @@
+{
+  "timestamp": "2026-03-25T02:42:02.173Z",
+  "insights": {
+    "system_thinking": {
+      "market_sentiment_macro": "Chuyển giao & Tăng tốc (Transition & Acceleration)",
+      "hidden_signals": [
+        "Dòng vốn FDI đang dịch chuyển từ gia công thâm dụng lao động sang chuyển giao công nghệ cao và hạ tầng logistics bền vững tại TP.HCM.",
+        "Sự phân hóa tiêu dùng cực hạn: Nhóm thu nhập cao duy trì sức mua mạnh trong khi thị trường lao động phổ thông ưu tiên sự ổn định và thận trọng."
+      ]
+    },
+    "alpha_trends": [
+      "Logistics chuyên dụng cho xuất khẩu công nghệ cao (High-tech Export Logistics)",
+      "Năng lượng và Hiệu suất công nghiệp (Industrial Energy Efficiency)",
+      "Nông nghiệp bền vững định hướng xuất khẩu (Policy-driven Sustainable Agri-export)"
+    ],
+    "cashflow_blueprints": [
+      {
+        "market_gap": "Sự bùng nổ xuất khẩu công nghệ cao khiến các doanh nghiệp SME cần đáp ứng tiêu chuẩn ESG và quy trình logistics phức tạp nhưng thiếu chuyên môn.",
+        "lean_mvp_solution": "Nền tảng 'Compliance-as-a-Service' hỗ trợ hoàn thiện hồ sơ chứng nhận xanh và tối ưu lộ trình vận tải cho hàng linh kiện điện tử.",
+        "monetization_engine": "Phí tư vấn theo lô hàng (Per-shipment fee) + Gói phần mềm quản lý tuân thủ định kỳ (Monthly Subscription).",
+        "target_avatar": "Các doanh nghiệp sản xuất linh kiện điện tử vệ tinh cho các tập đoàn đa quốc gia tại Việt Nam.",
+        "moat": "Mối quan hệ độc quyền với các đơn vị kiểm định và dữ liệu tối ưu hóa lộ trình vận tải nội địa.",
+        "execution_difficulty": 5
+      },
+      {
+        "market_gap": "Giá năng lượng biến động và các thỏa thuận năng lượng mới (Việt - Nga) tạo áp lực lên chi phí vận hành nhà máy tại các khu công nghiệp.",
+        "lean_mvp_solution": "Mô hình 'Energy Audit & Retrofit' - Lắp đặt cảm biến IoT đo lường lãng phí điện năng và tối ưu hóa vận hành máy móc theo thời gian thực.",
+        "monetization_engine": "Mô hình chia sẻ lợi nhuận (Shared Savings): Thu 30-50% số tiền điện tiết kiệm được hàng tháng của nhà máy.",
+        "target_avatar": "Chủ sở hữu nhà máy tại các khu công nghiệp trọng điểm ở TP.HCM và Bình Dương.",
+        "moat": "Thuật toán AI tối ưu hóa tải điện dựa trên đặc thù lưới điện Việt Nam.",
+        "execution_difficulty": 6
+      },
+      {
+        "market_gap": "Chính sách thúc đẩy nông nghiệp bền vững tạo ra khoảng trống giữa nông dân có sản phẩm đạt chuẩn và các kênh bán lẻ cao cấp đang tăng trưởng.",
+        "lean_mvp_solution": "Sàn giao dịch B2B kết nối trực tiếp các nông trại 'Sustainable Certified' với các chuỗi siêu thị và đơn vị xuất khẩu, bỏ qua trung gian truyền thống.",
+        "monetization_engine": "Phí sàn 5-8% trên mỗi giao dịch thành công + Phí dịch vụ kiểm định chất lượng tại nguồn.",
+        "target_avatar": "Các chuỗi cửa hàng thực phẩm sạch và đơn vị thu mua nông sản xuất khẩu sang EU/Mỹ.",
+        "moat": "Hệ thống truy xuất nguồn gốc bằng Blockchain tích hợp sẵn vào quy trình thu mua.",
+        "execution_difficulty": 4
+      }
+    ],
+    "news_x_ray": [
+      {
+        "news_summary": "GDP Việt Nam dự báo tăng trưởng 9% năm 2026, dẫn dắt bởi công nghiệp và dịch vụ.",
+        "tags": [
+          "Vĩ mô",
+          "Thấp",
+          "Động lực tăng trưởng"
+        ],
+        "action_rating": "Act"
+      },
+      {
+        "news_summary": "TP.HCM thu hút làn sóng đầu tư công nghệ và chuyển giao kỹ thuật vào lĩnh vực công nghiệp.",
+        "tags": [
+          "Công nghệ",
+          "Trung bình",
+          "Dòng vốn FDI"
+        ],
+        "action_rating": "Act"
+      },
+      {
+        "news_summary": "Việt Nam đẩy mạnh xuất khẩu công nghệ cao và nâng cấp hạ tầng logistics toàn cầu.",
+        "tags": [
+          "Logistics",
+          "Thấp",
+          "Chuỗi cung ứng"
+        ],
+        "action_rating": "Act"
+      },
+      {
+        "news_summary": "Việt Nam và Nga dự kiến ký kết các thỏa thuận hợp tác năng lượng quan trọng.",
+        "tags": [
+          "Năng lượng",
+          "Cao",
+          "Địa chính trị"
+        ],
+        "action_rating": "Watch"
+      },
+      {
+        "news_summary": "Báo cáo thúc đẩy nông nghiệp bền vững tại Việt Nam thông qua hỗ trợ chính sách.",
+        "tags": [
+          "Nông nghiệp",
+          "Thấp",
+          "Chính sách"
+        ],
+        "action_rating": "Watch"
+      }
+    ]
+  },
+  "rawArticles": [
+    {
+      "id": 1,
+      "title": "Caution and stability drive Vietnam’s workforce trends - Vietnam Investment Review - VIR",
+      "link": "https://vir.com.vn/caution-and-stability-drive-vietnams-workforce-trends-149072.html",
+      "snippet": "According to the Salary Guide 2026 by Adecco Vietnam on March 19, Vietnam’s economy demonstrated solid momentum in 2025, with GDP growth of 8.02 per cent, driven by services and industrial sectors. Looking ahead, Vietnam’s GDP is forecasted to grow by around 9 per cent in 2026, supported by continue",
+      "source": "vir.com.vn",
+      "date": "Mon, 23 Mar 2026 07:28:47 GMT"
+    },
+    {
+      "id": 2,
+      "title": "Report Urges to Advance Sustainable Agriculture in Viet Nam - CEO Insights Asia",
+      "link": "https://www.ceoinsightsasia.com/news/report-urges-to-advance-sustainable-agriculture-in-viet-nam-nwid-14418.html",
+      "snippet": "## Report Urges to Advance Sustainable Agriculture in Viet Nam. CEO Insights Asia Team | Saturday 21 March, 2026. A **recently released report** recommending **enhanced policy assistance** to **advance sustainable agriculture** in Viet Nam was presented in Ha Noi, providing a thorough overview of **",
+      "source": "ceoinsightsasia.com",
+      "date": "Sat, 21 Mar 2026 06:04:30 GMT"
+    },
+    {
+      "id": 3,
+      "title": "2026 Global Market Outlook Report Released - USA Today",
+      "link": "https://www.usatoday.com/press-release/story/28592/2026-global-market-outlook-report-released/",
+      "snippet": "Paramount Associates Wealth Management, a fiduciary-focused registered investment adviser headquartered in Greenwood Village, Colorado, today announced the publication of its 2026 Global Market Outlook. The firm’s service model is built around six core disciplines: comprehensive financial planning t",
+      "source": "usatoday.com",
+      "date": "Wed, 18 Mar 2026 12:04:06 GMT"
+    },
+    {
+      "id": 4,
+      "title": "Vietnam Communist Party meets, with new state leaders set to be nominated - Reuters",
+      "link": "https://www.reuters.com/world/asia-pacific/vietnams-communist-party-meets-with-new-state-leaders-set-be-nominated-2026-03-23/",
+      "snippet": "# Vietnam Communist Party meets, with new state leaders set to be nominated. Item 1 of 2 General Secretary of the Communist Party of Vietnam To Lam leaves after attending a parade celebrating the 80th anniversary of independence in Hanoi, Vietnam, September 2, 2025. **[1/2]**General Secretary of the",
+      "source": "reuters.com",
+      "date": "Mon, 23 Mar 2026 04:54:23 GMT"
+    },
+    {
+      "id": 5,
+      "title": "Ho Chi Minh City’s industrial sector draws wave of technology investment - Báo VietNamNet",
+      "link": "https://vietnamnet.vn/en/ho-chi-minh-city-s-industrial-sector-draws-wave-of-technology-investment-2498977.html",
+      "snippet": "# Ho Chi Minh City’s industrial sector draws wave of technology investment. ## As Vietnam’s economy faces new requirements to sustain growth, Ho Chi Minh City’s industrial sector is attracting increasing attention from foreign enterprises seeking technology transfer opportunities. Since the beginnin",
+      "source": "vietnamnet.vn",
+      "date": "Fri, 20 Mar 2026 05:41:00 GMT"
+    },
+    {
+      "id": 6,
+      "title": "CNBC to Host Second Annual “Invest in America Forum” on April 15 in Washington, D.C. - CNBC",
+      "link": "https://www.cnbc.com/2026/03/23/cnbc-to-host-second-annual-invest-in-america-forum-on-april-15-in-washington-dc-.html",
+      "snippet": "**ENGLEWOOD CLIFFS, N.J., – March 23, 2026**— CNBC today announced the second annual *Invest in America Forum* on April 15 in Washington, D.C., a high-impact event that examines how U.S. economic and industrial policy is reshaping business investment and American businesses today. The forum takes pl",
+      "source": "cnbc.com",
+      "date": "Mon, 23 Mar 2026 19:51:37 GMT"
+    },
+    {
+      "id": 7,
+      "title": "AmCham Cambodia Announces 2026 Board as Membership Hits 250 and Revenue Reaches $377,000 - Cambodia Investment Review",
+      "link": "https://cambodiainvestmentreview.com/2026/03/23/amcham-cambodia-announces-2026-board-as-membership-hits-250-and-revenue-reaches-377000/",
+      "snippet": "## Cambodia’s Economic Growth Policy Dialogue: Cambodia-Indonesia Dialogue Highlights Trade Gap, Youth-Led Business Ties, & Logistics Priorities (VIDEO). ## Cambodia Launches New Financial Sector Strategy To Strengthen Markets & Target 5% Annual GDP Growth For 2025–2030. ## Cambodia Launches New Fin",
+      "source": "cambodiainvestmentreview.com",
+      "date": "Mon, 23 Mar 2026 07:48:15 GMT"
+    },
+    {
+      "id": 8,
+      "title": "Vietnam expands exports across global trade - Asian Business Review",
+      "link": "https://asianbusinessreview.com/videos/vietnam-expands-exports-across-global-trade",
+      "snippet": "Vietnam is strengthening its position in global trade as high-tech exports surge, with logistics players scaling capacity to support longer-distance flows and rising demand. As exports rise and trade distances lengthen, Vietnam’s ability to scale infrastructure and preserve neutrality is becoming ce",
+      "source": "asianbusinessreview.com",
+      "date": "Tue, 24 Mar 2026 06:49:19 GMT"
+    },
+    {
+      "id": 9,
+      "title": "Cambodia Condo Investment Guide 2026 By Realestate.com.kh: 64,000 Available Units Signal Market Reset As Demand Shifts To Quality - Cambodia Investment Review",
+      "link": "https://cambodiainvestmentreview.com/2026/03/18/cambodia-condo-investment-guide-2026-by-realestate-com-kh-64000-available-units-signal-market-reset-as-demand-shifts-to-quality/",
+      "snippet": "## Cambodia Launches New Financial Sector Strategy To Strengthen Markets & Target 5% Annual GDP Growth For 2025–2030. ## CBRE Cambodia: Phnom Penh Real Estate Market Undergoes Profound Shift in 2023, Investors Urged to Seek Accurate Data-Driven Valuations. ## Cambodia Launches New Financial Sector S",
+      "source": "cambodiainvestmentreview.com",
+      "date": "Wed, 18 Mar 2026 07:29:41 GMT"
+    },
+    {
+      "id": 10,
+      "title": "Kohl's Sales Fall Again, Amid New Push On Private Labels 03/12/2026 - MediaPost",
+      "link": "https://www.mediapost.com/publications/article/413414/kohls-sales-fall-again-amid-new-push-on-private.html?edition=141895",
+      "snippet": "*   **Events Home****2026 Events Calendar****Insider Summit VIP Experiences Calendar**Upcoming EventsMarketing Automotive _April 1, 2026, NYC_TV & Video Insider Summit _April 6-9, 2026, New Orleans_Outfront Forum _April 7, 2026, NYC_Email Insider Summit _April 12-15, 2026, Key Largo_Planning & Buyin",
+      "source": "mediapost.com",
+      "date": "Mon, 23 Mar 2026 11:28:45 GMT"
+    },
+    {
+      "id": 11,
+      "title": "Next Billion-Dollar Startups 2026: Nominations Are Open - Forbes",
+      "link": "https://www.forbes.com/sites/richardnieva/2026/03/20/next-billion-dollar-startups-2026-nominations-are-open/",
+      "snippet": "*   2026 Top Women Wealth Advisors Best in State List. Image 4: Bezos Reportedly Raising $100 Billion To Buy Up Manufacturing Disrupted By AI. Our best stories, exclusive reporting and Forbes perspectives on the day’s top news. ### FORBES DAILY. ### FORBES DAILY. ## For the 12th annual Forbes Next B",
+      "source": "forbes.com",
+      "date": "Fri, 20 Mar 2026 16:40:59 GMT"
+    },
+    {
+      "id": 12,
+      "title": "Startup Battlefield 200 nominations are still open - TechCrunch",
+      "link": "https://techcrunch.com/2026/03/19/techcrunch-startup-battlefield-200-nominations-are-still-open/",
+      "snippet": "# TechCrunch Startup Battlefield 200 nominations are still open. Nominations for **Startup Battlefield 200** are still open, and the arena is already filling up. At **TechCrunch Disrupt 2026**, hand-selected startups won’t just pitch. ## Why nominate for Startup Battlefield. So is direct access to l",
+      "source": "techcrunch.com",
+      "date": "Thu, 19 Mar 2026 15:00:00 GMT"
+    },
+    {
+      "id": 13,
+      "title": "Bengaluru food delivery startup Swish raises $38M: its third round in 18 months - TechCrunch",
+      "link": "https://techcrunch.com/2026/03/23/bengaluru-food-startup-swish-raises-38m-in-its-third-round-in-18-months/",
+      "snippet": "# Bengaluru food delivery startup Swish raises $38M: its third round in 18 months. Swish, a Bengaluru-based food delivery startup, has raised $38 million in a new funding round, as the 18-month-old company continues to draw investor interest for its 10-minute fresh food delivery service. Founded in",
+      "source": "techcrunch.com",
+      "date": "Mon, 23 Mar 2026 23:30:00 GMT"
+    },
+    {
+      "id": 14,
+      "title": "Sam Altman-backed fusion startup Helion in talks with OpenAI - TechCrunch",
+      "link": "https://techcrunch.com/2026/03/23/sam-altman-backed-fusion-startup-helion-in-talks-with-openai/",
+      "snippet": "# Sam Altman-backed fusion startup Helion in talks with OpenAI. Fusion startup Helion is reportedly in talks to sell power to OpenAI. If the figures in Axios’s report prove to be accurate, it suggests that Helion expects to be able to rapidly scale production of its fusion power plant. Helion is rac",
+      "source": "techcrunch.com",
+      "date": "Mon, 23 Mar 2026 15:03:36 GMT"
+    },
+    {
+      "id": 15,
+      "title": "AI startups are eating the venture industry and the returns, so far, are good - TechCrunch",
+      "link": "https://techcrunch.com/2026/03/20/ai-startups-are-eating-the-venture-industry-and-the-returns-so-far-are-good/",
+      "snippet": "AI startupsaccounted for 41% of the $128 billion in venture dollars raised by companies on Carta last year — a record-high annual share. OpenAI and Anthropic accounted for a heavy chunk of the $189 billion in global venture capital raised last *month,* and, alongside xAI, have teased IPOs for later",
+      "source": "techcrunch.com",
+      "date": "Fri, 20 Mar 2026 15:41:21 GMT"
+    },
+    {
+      "id": 16,
+      "title": "Pandemic sparks Italian healthcare digitization - MobiHealthNews",
+      "link": "https://www.mobihealthnews.com/video/pandemic-sparks-italian-healthcare-digitization",
+      "snippet": "# Pandemic sparks Italian healthcare digitization. The COVID-19 pandemic exposed gaps in Italy's healthcare data availability and interoperability, according to Elena Sini of Italy's GVM Care and Research, spurring a nationwide push to improve data quality, access and trust. By HIMSS TV | March 24,",
+      "source": "mobihealthnews.com",
+      "date": "Tue, 24 Mar 2026 15:08:44 GMT"
+    },
+    {
+      "id": 17,
+      "title": "Mobile Money, Digital and Wider Fintech in Cameroon in 2026 - The Fintech Times",
+      "link": "https://thefintechtimes.com/mobile-money-digital-and-wider-fintech-in-cameroon-in-2026/",
+      "snippet": "* Mobile Money, Digital and Wider Fintech in Cameroon in 2026. # Mobile Money, Digital and Wider Fintech in Cameroon in 2026. In 2026, Cameroon’s fintech sector reflects a market in transition – one where digital payments, infrastructure investment and policy reform are laying the groundwork for a m",
+      "source": "thefintechtimes.com",
+      "date": "Mon, 23 Mar 2026 08:00:11 GMT"
+    },
+    {
+      "id": 18,
+      "title": "VinFast Hasn’t Given Up On Its US Ambitions — Despite Delays, Betting On Long-Term Strategy - CleanTechnica",
+      "link": "https://cleantechnica.com/2026/03/22/vinfast-hasnt-given-up-on-its-us-ambitions-despite-delays-betting-on-long-term-strategy/",
+      "snippet": "VinFast’s decision to resume construction of its North Carolina manufacturing plant by April of this year is an indication that the “war” for brand recognition isn’t over for the Vietnamese automaker. First announced in 2022 as a $4 billion investment, the North Carolina project was envisioned as a",
+      "source": "cleantechnica.com",
+      "date": "Sun, 22 Mar 2026 15:01:09 GMT"
+    },
+    {
+      "id": 19,
+      "title": "Cambodia Businesses Signal Expansion in 2026, But Profit Pressures and Structural Risks Persist: AmCham Outlook - Cambodia Investment Review",
+      "link": "https://cambodiainvestmentreview.com/2026/03/24/cambodia-businesses-signal-expansion-in-2026-but-profit-pressures-and-structural-risks-persist-amcham-outlook/",
+      "snippet": "## Cambodia’s Economic Growth Policy Dialogue: Cambodia-Indonesia Dialogue Highlights Trade Gap, Youth-Led Business Ties, & Logistics Priorities (VIDEO). ## Cambodia Launches New Financial Sector Strategy To Strengthen Markets & Target 5% Annual GDP Growth For 2025–2030. ## Cambodia’s Economic Growt",
+      "source": "cambodiainvestmentreview.com",
+      "date": "Tue, 24 Mar 2026 09:03:59 GMT"
+    },
+    {
+      "id": 20,
+      "title": "Vietnam, Russia set to sign energy deals during PM's Moscow visit - Reuters",
+      "link": "https://www.reuters.com/business/energy/vietnam-russia-set-sign-energy-deals-during-pms-moscow-visit-2026-03-23/",
+      "snippet": "# Vietnam, Russia set to sign energy deals during PM's Moscow visit. HANOI, March 23 (Reuters) - Vietnam and Russia are expected to sign energy deals during ​Vietnamese Prime Minister Pham Minh ‌Chinh's four-day visit to Moscow that started on Sunday, the government said. * The two sides ​are expect",
+      "source": "reuters.com",
+      "date": "Mon, 23 Mar 2026 03:30:57 GMT"
+    },
+    {
+      "id": 21,
+      "title": "Knesset about to pass budget already seen as irrelevant - The Jerusalem Post",
+      "link": "https://www.jpost.com/business-and-innovation/article-890511",
+      "snippet": "The Ministry of Finance Budgets Division insists that the increased reserve of NIS 13 billion in the revised budget should be sufficient for a wide range of security scenarios. The Ministry of Finance will then immediately start to put together a new budget for 2026, with a higher deficit and an enl",
+      "source": "jpost.com",
+      "date": "Thu, 19 Mar 2026 09:56:25 GMT"
+    },
+    {
+      "id": 22,
+      "title": "China pledges further economic opening amid trade strains - CNBC",
+      "link": "https://www.cnbc.com/video/2026/03/23/china-pledges-further-economic-opening-amid-trade-strains.html",
+      "snippet": "# China pledges further economic opening amid trade strains. CNBC's Eunice Yoon reports from China Development Forum in Beijing on how China is positioning itself as a strategic partner for multinational firms targeting growth in the world's second-largest economy. Potential for a recession is less",
+      "source": "cnbc.com",
+      "date": "Mon, 23 Mar 2026 05:00:02 GMT"
+    },
+    {
+      "id": 23,
+      "title": "Knesset panel approves 2026 state budget before final readings - The Jerusalem Post",
+      "link": "https://www.jpost.com/israel-news/article-890915",
+      "snippet": "# Knesset Finance Committee approves Israel’s 2026 state budget ahead of final votes. The 2026 state budget bill was approved by the Knesset’s Finance Committee on Monday morning, ahead of its final second and third readings in the plenum. The budget approved by the committee includes an expenditure",
+      "source": "jpost.com",
+      "date": "Mon, 23 Mar 2026 11:47:49 GMT"
+    },
+    {
+      "id": 24,
+      "title": "Futures Contracts for SGX ICIS SM CFR China Futures - TradingView",
+      "link": "https://www.tradingview.com/symbols/SGX-SMCF1%21/contracts/?contract=SMCFG2028",
+      "snippet": "| SMCFK2026\")SGX ICIS SM CFR China Futures (May 2026)\") | 2026-05-29 | 1,281.60 | −1.14% | −14.83 | 1,281.60 | 1,281.60 | Buy |. | SMCFN2026\")SGX ICIS SM CFR China Futures (Jul 2026)\") | 2026-07-31 | 1,260.84 | −1.11% | −14.20 | 1,260.84 | 1,260.84 | Buy |. | SMCFU2026\")SGX ICIS SM CFR China Futures",
+      "source": "tradingview.com",
+      "date": "Sat, 21 Mar 2026 23:27:15 GMT"
+    },
+    {
+      "id": 25,
+      "title": "NRF: Retail sales to grow 4.4% in 2026; outlook tops average growth of past 10 years - Chain Store Age",
+      "link": "https://chainstoreage.com/nrf-retail-sales-grow-44-2026-outlook-tops-average-growth-past-10-years",
+      "snippet": "# NRF: Retail sales to grow 4.4% in 2026; outlook tops average growth of past 10 years. Consumer resilience is expected to continue in 2026, with higher-income households driving the majority of growth in retail spending. (NRF’s forecast is based on its own definition of core retail sales, which exc",
+      "source": "chainstoreage.com",
+      "date": "Wed, 18 Mar 2026 14:50:00 GMT"
+    },
+    {
+      "id": 26,
+      "title": "NRF: Retail sales to grow 4.4% in 2026 - Chain Store Age",
+      "link": "https://chainstoreage.com/nrf-retail-sales-grow-44-2026",
+      "snippet": "# NRF: Retail sales to grow 4.4% in 2026. Consumer resilience is expected to continue in 2026, with higher-income households driving the majority of growth in retail spending. (NRF’s forecast is based on its own definition of core retail sales, which excludes auto dealers, gas stations and restauran",
+      "source": "chainstoreage.com",
+      "date": "Wed, 18 Mar 2026 14:42:00 GMT"
+    },
+    {
+      "id": 27,
+      "title": "NRF Forecasts 4.4% Retail Sales Growth in 2026, Crediting Resilient Consumers - Retail TouchPoints",
+      "link": "https://www.retailtouchpoints.com/news/nrf-forecasts-4-4-retail-sales-growth-in-2026-crediting-resilient-consumersnrf-forecasts-4-4-retail-sales-growth-in-2026-crediting-resilient-consumers/618027/",
+      "snippet": "# NRF Forecasts 4.4% Retail Sales Growth in 2026, Crediting Resilient Consumers. Back in April 2025, NRF had forecast retail sales growth in the 2.7% to 3.5% range in 2025, for a total of between $5.42 trillion and $5.48 trillion, but the year’s actual growth came nearer to 4%, according to Matthew",
+      "source": "retailtouchpoints.com",
+      "date": "Wed, 18 Mar 2026 20:17:59 GMT"
+    },
+    {
+      "id": 28,
+      "title": "NRF forecasts 4.4% retail sales growth this year despite rising uncertainty - Retail Dive",
+      "link": "https://www.retaildive.com/news/nrf-forecasts-retail-sales-growth-2026-consumer-uncertainty/815102/",
+      "snippet": "# NRF forecasts 4.4% retail sales growth this year despite rising uncertainty. In 2025, based on NRF analysis that leverages credit- and debit-card data, retail sales grew to $5.4 trillion and holiday sales topped $1 trillion, NRF CEO Matthew Shay said Wednesday, during the group’s annual State of R",
+      "source": "retaildive.com",
+      "date": "Thu, 19 Mar 2026 10:25:00 GMT"
+    },
+    {
+      "id": 29,
+      "title": "NRF issues positive 2026 retail sales forecast - logisticsmgmt.com",
+      "link": "https://www.logisticsmgmt.com/article/nrf_issues_positive_2026_retail_sales_forecast/",
+      "snippet": "The NRF executive also noted that the NRF forecast remains bifurcated between higher- and lower-income consumers, with higher-income households driving the majority of growth in spending across a range of retail categories. And, in looking at its 2026 forecast, NRF’s Mathews took a look back at the",
+      "source": "logisticsmgmt.com",
+      "date": "Thu, 19 Mar 2026 19:10:27 GMT"
+    },
+    {
+      "id": 30,
+      "title": "McEwen unveils resource for Tartan gold project in Manitoba - Mining.com",
+      "link": "https://www.mining.com/mcewen-unveils-resource-for-new-manitoba-project/",
+      "snippet": "Brent Crude Oil $ 112.19 / bbl  4.20%. Palladium $ 1445.2 / ozt  -1.32%. Crude Oil $ 98.32 / bbl  3.49%. Silver Futures $ 69.664 / ozt  -4.35%. Aluminum Futures $ 3126.75 / ton  -1.30%. Micro Gold Futures $ 4574.9 / ozt  -1.69%. Micro Silver Futures $ 69.664 / ozt  -4.44%. Platinum $ 1970.5 / ozt  -",
+      "source": "mining.com",
+      "date": "Mon, 23 Mar 2026 17:25:57 GMT"
+    },
+    {
+      "id": 31,
+      "title": "Gold’s biggest drop in decades hides a powerful tailwind - thestreet.com",
+      "link": "https://www.thestreet.com/investing/golds-biggest-drop-in-decades-hides-a-powerful-tailwind",
+      "snippet": "# Gold Price: Sharp Drop Hides U.S. Debt-Driven Tailwind | GLD - TheStreet. View post: Goldman Sachs reset oil price forecast for the rest of 2026Image 22. U.S. deficits continue to widen from critical levels, and debt sustainability risks are at record highs, compelling investors to turn to gold af",
+      "source": "thestreet.com",
+      "date": "Mon, 23 Mar 2026 15:17:00 GMT"
+    },
+    {
+      "id": 32,
+      "title": "New Gold Files 2025 Annual Financials and Confirms Strong Internal Controls - The Globe and Mail",
+      "link": "https://www.theglobeandmail.com/investing/markets/stocks/NGD-A/pressreleases/878926/new-gold-files-2025-annual-financials-and-confirms-strong-internal-controls/",
+      "snippet": "# New Gold Files 2025 Annual Financials and Confirms Strong Internal Controls. New Gold ( (TSE:NGD) ) has provided an update. On March 19, 2026, New Gold Inc. filed a Form 6-K in the United States, furnishing its consolidated financial statements and Management’s Discussion and Analysis for the year",
+      "source": "theglobeandmail.com",
+      "date": "Sat, 21 Mar 2026 11:46:29 GMT"
+    },
+    {
+      "id": 33,
+      "title": "Nippon Steel secures $5.7 billion of loans for US Steel takeover - Mining.com",
+      "link": "https://www.mining.com/web/nippon-steel-secures-5-7-billion-of-loans-for-us-steel-takeover/",
+      "snippet": "Silver Futures $ 76.915 / ozt  -3.12%. Micro Gold Futures $ 4873.9 / ozt  -2.73%. Micro Silver Futures $ 76.96 / ozt  -3.15%. Gold Futures $ 4876.2 / ozt  -2.68%. Copper $ 5.5808 / lb  -3.40%. Silver Futures $ 76.915 / ozt  -3.12%. Micro Gold Futures $ 4873.9 / ozt  -2.73%. Micro Silver Futures $ 76",
+      "source": "mining.com",
+      "date": "Wed, 18 Mar 2026 14:26:10 GMT"
+    },
+    {
+      "id": 34,
+      "title": "PT Aneka Tambang Tbk stock faces pressure amid nickel market volatility and gold price stability on - AD HOC NEWS",
+      "link": "https://www.ad-hoc-news.de/boerse/news/ueberblick/pt-aneka-tambang-tbk-stock-faces-pressure-amid-nickel-market-volatility/68961650",
+      "snippet": "# PT Aneka Tambang Tbk stock faces pressure amid nickel market volatility and gold price stability on IDX. The PT Aneka Tambang Tbk stock (ISIN: ID1000136203) traded at Rp3,750.00 on the Indonesia Stock Exchange (IDX) as of March 22, 2026, reflecting a 7-day decline of 1.6%. PT Aneka Tambang Tbk, kn",
+      "source": "ad-hoc-news.de",
+      "date": "Sun, 22 Mar 2026 19:54:37 GMT"
+    },
+    {
+      "id": 35,
+      "title": "Down 40%, Is Robinhood Stock A Value Trap Or A Bargain? - Forbes",
+      "link": "https://www.forbes.com/sites/greatspeculations/2026/03/19/down-40-is-robinhood-stock-a-value-trap-or-a-bargain/",
+      "snippet": "*   2026 Top Women Wealth Advisors Best in State List. Image 2: Robinhood Logo Shown on Smartphone with Latest Stock Market Chart. (NASDAQ: HOOD), a U.S.-based financial services company offering commission-free trading of stocks, options and cryptocurrencies through its mobile trading platform, in",
+      "source": "forbes.com",
+      "date": "Thu, 19 Mar 2026 12:00:18 GMT"
+    },
+    {
+      "id": 36,
+      "title": "Prosperous Industrial’s 2025 Profit Declines Despite Stable Comprehensive Income and Governance Tweaks - TipRanks",
+      "link": "https://www.tipranks.com/news/company-announcements/prosperous-industrials-2025-profit-declines-despite-stable-comprehensive-income-and-governance-tweaks",
+      "snippet": "The most recent analyst rating on (HK:1731) stock is a Buy with a HK$1.00 price target. To see the full list of analyst forecasts on Prosperous Industrial (Holdings) Ltd. stock, see the HK:1731 Stock Forecast page. Looking for income-generating stocks? Get real-time notifications on news & analysis,",
+      "source": "tipranks.com",
+      "date": "Fri, 20 Mar 2026 14:40:21 GMT"
+    }
+  ]
+}

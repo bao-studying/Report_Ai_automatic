@@ -1,0 +1,91 @@
+{
+  "timestamp": "2026-03-24T10:45:19.098Z",
+  "insights": {
+    "system_thinking": {
+      "market_sentiment_macro": "Chuyển giao & Tăng tốc (Transition & Acceleration)",
+      "hidden_signals": [
+        "Dòng tiền đang dịch chuyển từ tiêu dùng đại trà sang tài sản trú ẩn (Vàng $5,000/oz) và đầu tư công nghệ lõi công nghiệp.",
+        "Sự phân cực thu nhập: Nhóm thu nhập cao dẫn dắt tăng trưởng bán lẻ 4.4%, trong khi lực lượng lao động phổ thông duy trì tâm thế thận trọng.",
+        "Việt Nam đang thực hiện chiến lược 'Hedging' năng lượng và chính trị thông qua việc ký kết song phương với Nga và kiện toàn bộ máy lãnh đạo để đón sóng FDI công nghệ cao."
+      ]
+    },
+    "alpha_trends": [
+      "Công nghiệp hóa dựa trên chuyển giao công nghệ (Tech-Transfer Industrialization)",
+      "Tài chính hóa tài sản vàng (Gold-backed Liquidity)",
+      "Logistics xuất khẩu xanh và bền vững (Green-certified Export Logistics)"
+    ],
+    "cashflow_blueprints": [
+      {
+        "market_gap": "Các doanh nghiệp SME Việt Nam trong khu công nghiệp tại TP.HCM thiếu năng lực kỹ thuật và hồ sơ chuẩn hóa để tiếp nhận chuyển giao công nghệ từ các tập đoàn FDI đang đổ bộ.",
+        "lean_mvp_solution": "Dịch vụ 'FDI-Ready Audit': Đánh giá và chuẩn hóa quy trình vận hành, nhân sự và kỹ thuật theo tiêu chuẩn của các nhà đầu tư công nghệ cao.",
+        "monetization_engine": "Phí tư vấn chuẩn hóa cố định + 5% phí môi giới thành công các hợp đồng cung ứng/chuyển giao công nghệ.",
+        "target_avatar": "Chủ các nhà máy cơ khí, điện tử nội địa muốn gia nhập chuỗi cung ứng toàn cầu.",
+        "moat": "Mối quan hệ độc quyền với các ban quản lý khu công nghiệp và cơ sở dữ liệu tiêu chuẩn kỹ thuật của các tập đoàn FDI mục tiêu.",
+        "execution_difficulty": 6
+      },
+      {
+        "market_gap": "Giá vàng đạt đỉnh $5,000/oz khiến một lượng vốn khổng lồ bị đóng băng trong dân cư, trong khi lãi suất vay ngân hàng vẫn cao và khó tiếp cận nhanh.",
+        "lean_mvp_solution": "Nền tảng định giá và kết nối thanh khoản vàng tức thì (Gold-to-Cash Bridge) cho phép người dùng thế chấp vàng vật chất để nhận vốn lưu động ngắn hạn với lãi suất ưu đãi hơn tín chấp.",
+        "monetization_engine": "Phí thẩm định tài sản + Chênh lệch lãi suất cho vay (Arbitrage) + Phí lưu kho bảo hiểm.",
+        "target_avatar": "Hộ kinh doanh cá thể hoặc nhà đầu tư cá nhân sở hữu vàng nhưng cần tiền mặt gấp để xoay vòng vốn.",
+        "moat": "Thuật toán định giá thời gian thực tích hợp với hệ thống bảo chứng của các tiệm vàng/ngân hàng đối tác.",
+        "execution_difficulty": 8
+      },
+      {
+        "market_gap": "Yêu cầu về nông nghiệp bền vững và xuất khẩu xanh tăng cao nhưng nông dân và doanh nghiệp xuất khẩu nhỏ lẻ chưa biết cách số hóa chứng chỉ xanh.",
+        "lean_mvp_solution": "Phần mềm SaaS 'Green-Track' tinh gọn: Tự động hóa việc ghi chép nhật ký canh tác và cấp chứng chỉ carbon/bền vững cơ bản cho từng lô hàng xuất khẩu.",
+        "monetization_engine": "Thuê bao tháng (B2B SaaS) + Phí cấp chứng chỉ trên mỗi đơn hàng xuất khẩu thành công.",
+        "target_avatar": "Hợp tác xã và doanh nghiệp xuất khẩu nông sản sang EU/Mỹ.",
+        "moat": "Tích hợp trực tiếp với các đơn vị logistics quốc tế để xác thực nguồn gốc ngay tại kho.",
+        "execution_difficulty": 5
+      }
+    ],
+    "news_x_ray": [
+      {
+        "news_summary": "GDP Việt Nam dự báo tăng 9% năm 2026, dẫn dắt bởi dịch vụ và công nghiệp.",
+        "tags": [
+          "Vĩ mô",
+          "Thấp",
+          "Động lực tăng trưởng"
+        ],
+        "action_rating": "Act"
+      },
+      {
+        "news_summary": "Việt Nam kiện toàn bộ máy lãnh đạo mới, hứa hẹn sự ổn định chính trị cho đầu tư dài hạn.",
+        "tags": [
+          "Chính trị",
+          "Trung bình",
+          "Định hướng chính sách"
+        ],
+        "action_rating": "Watch"
+      },
+      {
+        "news_summary": "Xuất khẩu công nghệ cao của Việt Nam tăng mạnh, yêu cầu mở rộng hạ tầng logistics đường dài.",
+        "tags": [
+          "Logistics",
+          "Thấp",
+          "Dòng tiền"
+        ],
+        "action_rating": "Act"
+      },
+      {
+        "news_summary": "Giá vàng thế giới chạm mốc $5,000/oz trong khi Fed giữ lãi suất ở mức 3.5-3.75%.",
+        "tags": [
+          "Tài chính",
+          "Cao",
+          "Biến động tài sản"
+        ],
+        "action_rating": "Act"
+      },
+      {
+        "news_summary": "Việt Nam và Nga ký kết các thỏa thuận năng lượng mới trong chuyến thăm Moscow của Thủ tướng.",
+        "tags": [
+          "Năng lượng",
+          "Trung bình",
+          "An ninh cung ứng"
+        ],
+        "action_rating": "Watch"
+      }
+    ]
+  }
+}

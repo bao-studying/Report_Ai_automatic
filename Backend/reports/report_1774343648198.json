@@ -1,0 +1,91 @@
+{
+  "timestamp": "2026-03-24T09:14:08.199Z",
+  "insights": {
+    "system_thinking": {
+      "market_sentiment_macro": "Chuyển giao (Transition) từ dựa vào tín dụng ngân hàng sang thị trường vốn và tài chính xanh",
+      "hidden_signals": [
+        "Bức tường tín dụng: Nhu cầu vốn 38,5 triệu tỷ vượt quá khả năng cung ứng của hệ thống ngân hàng, buộc dòng tiền phải chảy mạnh vào thị trường chứng khoán và trái phiếu.",
+        "Rào cản xanh hóa: Tiêu dùng xanh tại EU không còn là lựa chọn mà là điều kiện bắt buộc để tồn tại của các doanh nghiệp xuất khẩu Việt Nam từ năm 2026.",
+        "Thanh lọc thực chất: Dòng tiền đang rút khỏi bất động sản đầu cơ không giấy phép để tìm đến các tài sản tạo dòng tiền (cho thuê) và cổ phiếu có nền tảng sản xuất."
+      ]
+    },
+    "alpha_trends": [
+      "Tài chính hóa doanh nghiệp vừa và nhỏ (SME Capital Market Readiness)",
+      "Năng lượng tái tạo phân tán (Distributed Renewable Energy for SMEs)",
+      "Dịch vụ tuân thủ xuất khẩu xanh (ESG Compliance as a Service)"
+    ],
+    "cashflow_blueprints": [
+      {
+        "market_gap": "Nhu cầu vốn trung hạn khổng lồ (38,5 triệu tỷ) nhưng các SME chưa đủ tiêu chuẩn niêm yết hoặc phát hành trái phiếu.",
+        "lean_mvp_solution": "Dịch vụ 'Pre-IPO & Bond Readiness': Chuẩn hóa báo cáo tài chính, cấu trúc pháp lý và hồ sơ minh bạch cho SME theo chuẩn mới của Bộ Tài chính.",
+        "monetization_engine": "Phí tư vấn cố định (Retainer) + Phí thành công (Success fee) dựa trên tổng vốn huy động được từ thị trường.",
+        "target_avatar": "Chủ doanh nghiệp sản xuất/công nghệ có doanh thu 100-500 tỷ đang khát vốn mở rộng nhưng bị ngân hàng siết hạn mức.",
+        "moat": "Mạng lưới quan hệ (Network) với các định chế tài chính quốc tế đang tìm cơ hội tại Việt Nam và quy trình chuẩn hóa độc quyền.",
+        "execution_difficulty": 7
+      },
+      {
+        "market_gap": "Áp lực 'Tiêu dùng xanh' từ Châu Âu khiến các doanh nghiệp xuất khẩu Việt Nam đối mặt nguy cơ mất đơn hàng nếu không có chứng chỉ xanh.",
+        "lean_mvp_solution": "Nền tảng SaaS 'Green-Audit-Fast': Tự động hóa việc kiểm kê khí thải và cấp chứng chỉ tuân thủ tạm thời cho các lô hàng xuất khẩu.",
+        "monetization_engine": "Thu phí theo lượt kiểm định (Pay-per-report) hoặc gói thuê bao năm (Annual Subscription) cho doanh nghiệp xuất khẩu.",
+        "target_avatar": "Các doanh nghiệp dệt may, da giày, nông sản đang xuất khẩu sang thị trường EU và Mỹ.",
+        "moat": "Cơ sở dữ liệu về tiêu chuẩn xanh cập nhật thời gian thực và tích hợp trực tiếp với các đơn vị logistics quốc tế.",
+        "execution_difficulty": 5
+      },
+      {
+        "market_gap": "Chỉ 1,7% sàn BĐS tại TP.HCM có giấy phép trong khi nhu cầu đầu tư BĐS thực chất (cho thuê) đang tăng cao.",
+        "lean_mvp_solution": "Đơn vị quản lý vận hành BĐS dòng tiền 'Compliance-First': Chỉ nhận quản lý và khai thác các BĐS đã chuẩn hóa pháp lý, cam kết dòng tiền cho chủ nhà.",
+        "monetization_engine": "Trích % doanh thu quản lý vận hành hàng tháng (Property Management Fee) + Phí môi giới cho thuê.",
+        "target_avatar": "Nhà đầu tư cá nhân sở hữu 3-5 căn hộ/nhà phố đang lo lắng về rủi ro pháp lý và sự đóng băng của thị trường đầu cơ.",
+        "moat": "Hệ thống quản trị minh bạch 100% bằng công nghệ và bảo chứng pháp lý từ các văn phòng luật liên kết.",
+        "execution_difficulty": 4
+      }
+    ],
+    "news_x_ray": [
+      {
+        "news_summary": "Nhu cầu vốn 38,5 triệu tỷ đồng giai đoạn 2026-2030 đặt trọng trách lên thị trường chứng khoán.",
+        "tags": [
+          "Tài chính vĩ mô",
+          "Rủi ro hệ thống",
+          "Động lực tăng trưởng"
+        ],
+        "action_rating": "Act"
+      },
+      {
+        "news_summary": "Năm 2026 là cột mốc tiêu dùng xanh tại Châu Âu trở thành bắt buộc, không còn là tự nguyện.",
+        "tags": [
+          "Xuất khẩu",
+          "ESG",
+          "Chuỗi cung ứng"
+        ],
+        "action_rating": "Act"
+      },
+      {
+        "news_summary": "Startup năng lượng Việt (SmartSolar) gọi vốn vay 1,3 triệu USD thành công trong bối cảnh gọi vốn khó khăn.",
+        "tags": [
+          "Năng lượng",
+          "Dòng tiền",
+          "Tín dụng xanh"
+        ],
+        "action_rating": "Watch"
+      },
+      {
+        "news_summary": "Kiến tạo sàn chứng khoán công nghệ cho doanh nghiệp khởi nghiệp khơi thông nguồn vốn.",
+        "tags": [
+          "Công nghệ",
+          "Thanh khoản",
+          "Chính sách"
+        ],
+        "action_rating": "Watch"
+      },
+      {
+        "news_summary": "Chỉ 1,7% sàn giao dịch bất động sản tại TP.HCM hoạt động có giấy phép trong năm 2025.",
+        "tags": [
+          "Bất động sản",
+          "Pháp lý",
+          "Thanh lọc thị trường"
+        ],
+        "action_rating": "Ignore"
+      }
+    ]
+  }
+}

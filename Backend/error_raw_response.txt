@@ -1,0 +1,378 @@
+{
+  "system_thinking": {
+    "market_sentiment_macro": "Thận trọng nhưng Tăng trưởng mạnh (Caution & High Growth)",
+    "hidden_signals": [
+      "Dòng vốn FDI đang dịch chuyển từ gia công thâm dụng lao động sang chuyển giao công nghệ cao và công nghiệp nặng tại TP.HCM.",
+      "Vị thế trung lập của Việt Nam trong chuỗi cung ứng toàn cầu đang được tận dụng để mở rộng các tuyến logistics đường dài.",
+      "Sự hội tụ giữa AI và năng lượng (Fusion/Energy deals) đang trở thành xương sống cho các kỳ lân công nghệ thế hệ mới."
+    ]
+  },
+  "alpha_trends": [
+    "Công nghiệp hóa công nghệ cao (High-tech Industrialization) tại các đô thị loại 1",
+    "Nông nghiệp bền vững dựa trên dữ liệu và chứng chỉ xanh (Agri-ESG)",
+    "Logistics xuyên biên giới tối ưu hóa bằng AI và hạ tầng trung lập"
+  ],
+  "cashflow_blueprints": [
+    {
+      "market_gap": "Các doanh nghiệp FDI công nghệ cao vào TP.HCM đang thiếu hụt trầm trọng đơn vị phụ trợ có khả năng tiếp nhận chuyển giao công nghệ đạt chuẩn quốc tế.",
+      "lean_mvp_solution": "Thành lập trung tâm tư vấn và kiểm định quy trình sản xuất chuẩn ISO/Tech-transfer cho các nhà máy vệ tinh nội địa.",
+      "monetization_engine": "Phí tư vấn theo dự án + Phí duy trì hệ thống quản lý chất lượng hàng tháng.",
+      "target_avatar": "Chủ các nhà máy sản xuất linh kiện vừa và nhỏ tại khu vực phía Nam.",
+      "moat": "Mối quan hệ chiến lược với các tổ chức chứng nhận quốc tế và chuyên gia FDI.",
+      "execution_difficulty": 6
+    },
+    {
+      "market_gap": "Chính sách thúc đẩy nông nghiệp bền vững đang tạo ra áp lực về chứng chỉ xuất khẩu cho nông dân nhưng họ thiếu công cụ theo dõi.",
+      "lean_mvp_solution": "Ứng dụng di động (SaaS) đơn giản để ghi chép nhật ký canh tác và tự động hóa báo cáo đạt chuẩn GlobalGAP.",
+      "monetization_engine": "Thu phí thuê bao (Subscription) từ các hợp tác xã hoặc phí trên mỗi lô hàng xuất khẩu thành công.",
+      "target_avatar": "Ban quản trị các Hợp tác xã nông nghiệp định hướng xuất khẩu.",
+      "moat": "Dữ liệu thực địa độc quyền và tích hợp sẵn với các đơn vị thu mua lớn.",
+      "execution_difficulty": 4
+    },
+    {
+      "market_gap": "Nhu cầu logistics đường dài tăng cao nhưng các doanh nghiệp SME gặp khó khăn trong việc tối ưu hóa chi phí kho bãi trung chuyển.",
+      "lean_mvp_solution": "Nền tảng 'Airbnb cho kho bãi' (Warehouse Sharing) tập trung vào các điểm nút giao thông huyết mạch gần cảng biển.",
+      "monetization_engine": "Phí môi giới trên mỗi m2 sàn giao dịch + Phí quản lý vận hành kho kỹ thuật số.",
+      "target_avatar": "Các doanh nghiệp xuất nhập khẩu quy mô vừa và các đơn vị vận tải nội địa.",
+      "moat": "Thuật toán tối ưu hóa vị trí và hệ thống quản lý kho thời gian thực.",
+      "execution_difficulty": 5
+    }
+  ],
+  "news_x_ray": [
+    {
+      "news_summary": "Kinh tế Việt Nam dự báo tăng trưởng GDP 9% năm 2026, dẫn dắt bởi dịch vụ và công nghiệp.",
+      "tags": ["GDP", "Vĩ mô", "Tăng trưởng"],
+      "action_rating": "Act",
+      "thumbnail": null
+    },
+    {
+      "news_summary": "TP.HCM thu hút làn sóng đầu tư công nghệ cao và chuyển giao công nghệ từ doanh nghiệp nước ngoài.",
+      "tags": ["FDI", "Công nghệ", "TP.HCM"],
+      "action_rating": "Act",
+      "thumbnail": null
+    },
+    {
+      "news_summary": "Việt Nam và Nga dự kiến ký kết các thỏa thuận năng lượng quan trọng trong chuyến thăm Moscow của Thủ tướng.",
+      "tags": ["Năng lượng", "Địa chính trị", "Nga-Việt"],
+      "action_rating": "Watch",
+      "thumbnail": null
+    },
+    {
+      "news_summary": "OpenAI dự kiến tăng gấp đôi nhân sự lên 8.000 người vào cuối năm 2026, khẳng định sự thống trị của AI.",
+      "tags": ["AI", "Nhân sự", "OpenAI"],
+      "action_rating": "Watch",
+      "thumbnail": null
+    },
+    {
+      "news_summary": "Đảng Cộng sản Việt Nam họp để đề cử các lãnh đạo nhà nước mới, đảm bảo sự ổn định chính trị.",
+      "tags": ["Chính trị", "Ổn định", "Lãnh đạo"],
+      "action_rating": "Watch",
+      "thumbnail": null
+    }
+  ],
+  "translated_articles": [
+    {
+      "id": "1",
+      "source": "vir.com.vn",
+      "title": "Sự thận trọng và ổn định thúc đẩy xu hướng lực lượng lao động Việt Nam",
+      "snippet": "Theo Hướng dẫn Lương 2026 của Adecco Việt Nam, nền kinh tế Việt Nam cho thấy đà tăng trưởng vững chắc trong năm 2025 với GDP đạt 8,02%. Dự báo GDP năm 2026 sẽ tăng khoảng 9%, hỗ trợ bởi các ngành dịch vụ và công nghiệp.",
+      "link": "https://vir.com.vn/caution-and-stability-drive-vietnams-workforce-trends-149072.html",
+      "thumbnail": null,
+      "date": "Mon, 23 Mar 2026 07:28:47 GMT"
+    },
+    {
+      "id": "2",
+      "source": "asianbusinessreview.com",
+      "title": "Việt Nam mở rộng xuất khẩu trên toàn cầu",
+      "snippet": "Việt Nam đang củng cố vị thế trong thương mại toàn cầu khi xuất khẩu công nghệ cao tăng mạnh, các đơn vị logistics đang mở rộng công suất để hỗ trợ các dòng chảy đường dài và nhu cầu ngày càng tăng.",
+      "link": "https://asianbusinessreview.com/videos/vietnam-expands-exports-across-global-trade",
+      "thumbnail": null,
+      "date": "Tue, 24 Mar 2026 06:49:19 GMT"
+    },
+    {
+      "id": "3",
+      "source": "ceoinsightsasia.com",
+      "title": "Báo cáo thúc đẩy tiến bộ nông nghiệp bền vững tại Việt Nam",
+      "snippet": "Một báo cáo mới công bố khuyến nghị tăng cường hỗ trợ chính sách để thúc đẩy nông nghiệp bền vững tại Việt Nam, cung cấp cái nhìn toàn diện về các giải pháp nâng cao giá trị ngành.",
+      "link": "https://www.ceoinsightsasia.com/news/report-urges-to-advance-sustainable-agriculture-in-viet-nam-nwid-14418.html",
+      "thumbnail": null,
+      "date": "Sat, 21 Mar 2026 06:04:30 GMT"
+    },
+    {
+      "id": "4",
+      "source": "vietnamnet.vn",
+      "title": "Ngành công nghiệp TP.HCM thu hút làn sóng đầu tư công nghệ",
+      "snippet": "Ngành công nghiệp TP.HCM đang thu hút sự chú ý ngày càng tăng từ các doanh nghiệp nước ngoài tìm kiếm cơ hội chuyển giao công nghệ để duy trì tăng trưởng kinh tế.",
+      "link": "https://vietnamnet.vn/en/ho-chi-minh-city-s-industrial-sector-draws-wave-of-technology-investment-2498977.html",
+      "thumbnail": null,
+      "date": "Fri, 20 Mar 2026 05:41:00 GMT"
+    },
+    {
+      "id": "5",
+      "source": "usatoday.com",
+      "title": "Công bố báo cáo triển vọng thị trường toàn cầu 2026",
+      "snippet": "Paramount Associates Wealth Management công bố triển vọng thị trường toàn cầu năm 2026, tập trung vào các kỷ luật tài chính toàn diện và lập kế hoạch chiến lược.",
+      "link": "https://www.usatoday.com/press-release/story/28592/2026-global-market-outlook-report-released/",
+      "thumbnail": null,
+      "date": "Wed, 18 Mar 2026 12:04:06 GMT"
+    },
+    {
+      "id": "6",
+      "source": "cambodiainvestmentreview.com",
+      "title": "Hướng dẫn đầu tư căn hộ Campuchia 2026: 64.000 căn hộ báo hiệu sự thiết lập lại thị trường",
+      "snippet": "Thị trường bất động sản Phnom Penh trải qua sự thay đổi sâu sắc khi nhu cầu chuyển hướng sang chất lượng, đòi hỏi các nhà đầu tư tìm kiếm định giá dựa trên dữ liệu chính xác.",
+      "link": "https://cambodiainvestmentreview.com/2026/03/18/cambodia-condo-investment-guide-2026-by-realestate-com-kh-64000-available-units-signal-market-reset-as-demand-shifts-to-quality/",
+      "thumbnail": null,
+      "date": "Wed, 18 Mar 2026 07:29:41 GMT"
+    },
+    {
+      "id": "7",
+      "source": "cleantechnica.com",
+      "title": "VinFast không từ bỏ tham vọng tại Mỹ bất chấp sự chậm trễ",
+      "snippet": "VinFast quyết định tiếp tục xây dựng nhà máy tại North Carolina vào tháng 4 năm nay, cho thấy chiến lược dài hạn trong cuộc chiến giành nhận diện thương hiệu tại Mỹ.",
+      "link": "https://cleantechnica.com/2026/03/22/vinfast-hasnt-given-up-on-its-us-ambitions-despite-delays-betting-on-long-term-strategy/",
+      "thumbnail": null,
+      "date": "Sun, 22 Mar 2026 15:01:09 GMT"
+    },
+    {
+      "id": "8",
+      "source": "reuters.com",
+      "title": "Đảng Cộng sản Việt Nam họp, chuẩn bị đề cử các lãnh đạo nhà nước mới",
+      "snippet": "Ban Chấp hành Trung ương Đảng Cộng sản Việt Nam họp để thảo luận về nhân sự cấp cao, nhằm đảm bảo sự chuyển giao và ổn định chính trị.",
+      "link": "https://www.reuters.com/world/asia-pacific/vietnams-communist-party-meets-with-new-state-leaders-set-be-nominated-2026-03-23/",
+      "thumbnail": null,
+      "date": "Mon, 23 Mar 2026 04:54:23 GMT"
+    },
+    {
+      "id": "9",
+      "source": "cambodiainvestmentreview.com",
+      "title": "Alliance Laundry Systems ra mắt Stax-X tại khu vực APAC cho doanh nghiệp vừa và nhỏ",
+      "snippet": "Giải pháp giặt là mới hướng đến phân khúc SME tại châu Á - Thái Bình Dương, hỗ trợ các doanh nghiệp khởi nghiệp với chi phí thấp.",
+      "link": "https://cambodiainvestmentreview.com/2026/03/25/alliance-laundry-systems-launches-stax-x-in-asia-pacific-apac-region-as-entry-level-laundry-for-smes/",
+      "thumbnail": null,
+      "date": "Wed, 25 Mar 2026 03:36:22 GMT"
+    },
+    {
+      "id": "10",
+      "source": "cnbc.com",
+      "title": "CNBC tổ chức Diễn đàn 'Đầu tư vào Mỹ' lần thứ hai vào ngày 15 tháng 4",
+      "snippet": "Sự kiện tại Washington D.C. sẽ xem xét cách chính sách kinh tế và công nghiệp của Mỹ đang định hình lại đầu tư kinh doanh.",
+      "link": "https://www.cnbc.com/2026/03/23/cnbc-to-host-second-annual-invest-in-america-forum-on-april-15-in-washington-dc-.html",
+      "thumbnail": null,
+      "date": "Mon, 23 Mar 2026 19:51:37 GMT"
+    },
+    {
+      "id": "11",
+      "source": "forbes.com",
+      "title": "Đề cử cho Startups tỷ đô tiếp theo năm 2026 đã mở",
+      "snippet": "Forbes bắt đầu tìm kiếm các công ty khởi nghiệp có tiềm năng đạt giá trị tỷ đô, trong bối cảnh AI đang làm thay đổi ngành sản xuất.",
+      "link": "https://www.forbes.com/sites/richardnieva/2026/03/20/next-billion-dollar-startups-2026-nominations-are-open/",
+      "thumbnail": null,
+      "date": "Fri, 20 Mar 2026 16:40:59 GMT"
+    },
+    {
+      "id": "12",
+      "source": "techcrunch.com",
+      "title": "Vẫn đang mở đề cử cho Startup Battlefield 200",
+      "snippet": "Các startup được lựa chọn sẽ có cơ hội thuyết trình tại TechCrunch Disrupt 2026 để tiếp cận các nhà đầu tư hàng đầu.",
+      "link": "https://techcrunch.com/2026/03/19/techcrunch-startup-battlefield-200-nominations-are-still-open/",
+      "thumbnail": null,
+      "date": "Thu, 19 Mar 2026 15:00:00 GMT"
+    },
+    {
+      "id": "13",
+      "source": "techcrunch.com",
+      "title": "Các startup AI đang 'ăn tươi nuốt sống' ngành đầu tư mạo hiểm",
+      "snippet": "Startup AI chiếm 41% trong tổng số 128 tỷ USD vốn mạo hiểm năm ngoái. OpenAI và Anthropic dẫn đầu các vòng gọi vốn khổng lồ.",
+      "link": "https://techcrunch.com/2026/03/20/ai-startups-are-eating-the-venture-industry-and-the-returns-so-far-are-good/",
+      "thumbnail": null,
+      "date": "Fri, 20 Mar 2026 15:41:21 GMT"
+    },
+    {
+      "id": "14",
+      "source": "techcrunch.com",
+      "title": "Startup giao đồ ăn Swish tại Bengaluru huy động được 38 triệu USD",
+      "snippet": "Swish thu hút nhà đầu tư nhờ dịch vụ giao đồ ăn tươi sống trong 10 phút, hoàn thành 3 vòng gọi vốn trong 18 tháng.",
+      "link": "https://techcrunch.com/2026/03/23/bengaluru-food-startup-swish-raises-38m-in-its-third-round-in-18-months/",
+      "thumbnail": null,
+      "date": "Mon, 23 Mar 2026 23:30:00 GMT"
+    },
+    {
+      "id": "15",
+      "source": "techcrunch.com",
+      "title": "Startup năng lượng hạt nhân Helion đàm phán với OpenAI",
+      "snippet": "Helion, được Sam Altman hậu thuẫn, đang thảo luận để bán điện năng lượng hạt nhân cho OpenAI nhằm cung cấp năng lượng cho các trung tâm dữ liệu AI.",
+      "link": "https://techcrunch.com/2026/03/23/sam-altman-backed-fusion-startup-helion-in-talks-with-openai/",
+      "thumbnail": null,
+      "date": "Mon, 23 Mar 2026 15:03:36 GMT"
+    },
+    {
+      "id": "16",
+      "source": "asianbusinessreview.com",
+      "title": "Các nhà đầu tư mạo hiểm chuyển hướng sang các startup đã được chứng minh khi AI chiếm vị trí trung tâm",
+      "snippet": "Vốn đầu tư vào Singapore tăng nhẹ dù số lượng thương vụ giảm, cho thấy sự tập trung vào chất lượng và các mô hình kinh doanh AI thực tiễn.",
+      "link": "https://asianbusinessreview.com/exclusive/vcs-shift-proven-startups-ai-takes-centre-stage",
+      "thumbnail": null,
+      "date": "Wed, 18 Mar 2026 22:00:00 GMT"
+    },
+    {
+      "id": "17",
+      "source": "mezha.net",
+      "title": "Đề cử startup cho Startup Battlefield 200 để cạnh tranh giải thưởng 100.000 USD",
+      "snippet": "Cơ hội cho các startup toàn cầu tham gia đấu trường công nghệ lớn nhất tại TechCrunch Disrupt.",
+      "link": "https://mezha.net/eng/bukvy/nominate_your_startup/",
+      "thumbnail": null,
+      "date": "Thu, 19 Mar 2026 15:08:51 GMT"
+    },
+    {
+      "id": "18",
+      "source": "cambodiainvestmentreview.com",
+      "title": "Doanh nghiệp Campuchia báo hiệu mở rộng năm 2026 nhưng áp lực lợi nhuận vẫn tồn tại",
+      "snippet": "Triển vọng từ AmCham cho thấy sự mở rộng kinh doanh nhưng cảnh báo về rủi ro cấu trúc và chi phí logistics.",
+      "link": "https://cambodiainvestmentreview.com/2026/03/24/cambodia-businesses-signal-expansion-in-2026-but-profit-pressures-and-structural-risks-persist-amcham-outlook/",
+      "thumbnail": null,
+      "date": "Tue, 24 Mar 2026 09:03:59 GMT"
+    },
+    {
+      "id": "19",
+      "source": "jpost.com",
+      "title": "Quốc hội Israel sắp thông qua ngân sách bị coi là không thực tế",
+      "snippet": "Bộ Tài chính Israel đang chuẩn bị ngân sách mới cho năm 2026 với mức thâm hụt cao hơn do các kịch bản an ninh.",
+      "link": "https://www.jpost.com/business-and-innovation/article-890511",
+      "thumbnail": null,
+      "date": "Thu, 19 Mar 2026 09:56:25 GMT"
+    },
+    {
+      "id": "20",
+      "source": "cnbc.com",
+      "title": "Trung Quốc cam kết mở cửa kinh tế hơn nữa giữa những căng thẳng thương mại",
+      "snippet": "Trung Quốc định vị mình là đối tác chiến lược cho các công ty đa quốc gia muốn tìm kiếm tăng trưởng tại nền kinh tế lớn thứ hai thế giới.",
+      "link": "https://www.cnbc.com/video/2026/03/23/china-pledges-further-economic-opening-amid-trade-strains.html",
+      "thumbnail": null,
+      "date": "Mon, 23 Mar 2026 05:00:02 GMT"
+    },
+    {
+      "id": "21",
+      "source": "reuters.com",
+      "title": "OpenAI dự kiến tăng gần gấp đôi nhân sự lên 8.000 người vào cuối năm 2026",
+      "snippet": "Kế hoạch mở rộng quy mô lớn của OpenAI phản ánh nhu cầu khổng lồ về phát triển trí tuệ nhân tạo tổng quát.",
+      "link": "https://www.reuters.com/business/openai-nearly-double-workforce-8000-by-end-2026-ft-reports-2026-03-21/",
+      "thumbnail": null,
+      "date": "Sat, 21 Mar 2026 12:25:07 GMT"
+    },
+    {
+      "id": "22",
+      "source": "reuters.com",
+      "title": "Việt Nam và Nga chuẩn bị ký kết các thỏa thuận năng lượng",
+      "snippet": "Thủ tướng Phạm Minh Chính thăm Moscow để thúc đẩy hợp tác năng lượng và kinh tế giữa hai nước.",
+      "link": "https://www.reuters.com/business/energy/vietnam-russia-set-sign-energy-deals-during-pms-moscow-visit-2026-03-23/",
+      "thumbnail": null,
+      "date": "Mon, 23 Mar 2026 03:30:57 GMT"
+    },
+    {
+      "id": "23",
+      "source": "jpost.com",
+      "title": "Ủy ban Quốc hội Israel phê duyệt ngân sách nhà nước 2026",
+      "snippet": "Ngân sách bao gồm các khoản chi tiêu lớn cho quốc phòng và phục hồi kinh tế sau xung đột.",
+      "link": "https://www.jpost.com/israel-news/article-890915",
+      "thumbnail": null,
+      "date": "Mon, 23 Mar 2026 11:47:49 GMT"
+    },
+    {
+      "id": "24",
+      "source": "cambodiainvestmentreview.com",
+      "title": "AmCham Campuchia công bố ban quản trị 2026 khi số lượng thành viên đạt 250",
+      "snippet": "Sự phát triển của hiệp hội doanh nghiệp Mỹ tại Campuchia cho thấy sự quan tâm ngày càng tăng của nhà đầu tư phương Tây.",
+      "link": "https://cambodiainvestmentreview.com/2026/03/23/amcham-cambodia-announces-2026-board-as-membership-hits-250-and-revenue-reaches-377000/",
+      "thumbnail": null,
+      "date": "Mon, 23 Mar 2026 07:48:15 GMT"
+    },
+    {
+      "id": "25",
+      "source": "chainstoreage.com",
+      "title": "NRF: Doanh số bán lẻ dự kiến tăng 4,4% trong năm 2026",
+      "snippet": "Sự kiên cường của người tiêu dùng, đặc biệt là các hộ gia đình có thu nhập cao, sẽ thúc đẩy tăng trưởng bán lẻ tại Mỹ.",
+      "link": "https://chainstoreage.com/nrf-retail-sales-grow-44-2026-outlook-tops-average-growth-past-10-years",
+      "thumbnail": null,
+      "date": "Wed, 18 Mar 2026 14:50:00 GMT"
+    },
+    {
+      "id": "26",
+      "source": "chainstoreage.com",
+      "title": "Dự báo tăng trưởng bán lẻ 4,4% năm 2026",
+      "snippet": "Dự báo của NRF dựa trên định nghĩa bán lẻ cốt lõi, loại trừ ô tô và trạm xăng.",
+      "link": "https://chainstoreage.com/nrf-retail-sales-grow-44-2026",
+      "thumbnail": null,
+      "date": "Wed, 18 Mar 2026 14:42:00 GMT"
+    },
+    {
+      "id": "27",
+      "source": "retailtouchpoints.com",
+      "title": "NRF dự báo tăng trưởng bán lẻ nhờ sự kiên cường của người tiêu dùng",
+      "snippet": "Doanh số bán lẻ thực tế năm 2025 đạt gần 4%, tạo đà cho dự báo lạc quan hơn trong năm 2026.",
+      "link": "https://www.retailtouchpoints.com/news/nrf-forecasts-4-4-retail-sales-growth-in-2026-crediting-resilient-consumersnrf-forecasts-4-4-retail-sales-growth-in-2026-crediting-resilient-consumers/618027/",
+      "thumbnail": null,
+      "date": "Wed, 18 Mar 2026 20:17:59 GMT"
+    },
+    {
+      "id": "28",
+      "source": "retaildive.com",
+      "title": "Bán lẻ Mỹ dự kiến tăng trưởng bất chấp sự không chắc chắn",
+      "snippet": "Doanh số kỳ nghỉ lễ năm 2025 vượt 1 nghìn tỷ USD, tạo nền tảng cho sự tăng trưởng ổn định trong năm tới.",
+      "link": "https://www.retaildive.com/news/nrf-forecasts-retail-sales-growth-2026-consumer-uncertainty/815102/",
+      "thumbnail": null,
+      "date": "Thu, 19 Mar 2026 10:25:00 GMT"
+    },
+    {
+      "id": "29",
+      "source": "logisticsmgmt.com",
+      "title": "NRF đưa ra dự báo tích cực cho doanh số bán lẻ 2026",
+      "snippet": "Sự phân hóa giữa người tiêu dùng thu nhập cao và thấp ngày càng rõ rệt, nhóm thu nhập cao dẫn dắt chi tiêu.",
+      "link": "https://www.logisticsmgmt.com/article/nrf_issues_positive_2026_retail_sales_forecast/",
+      "thumbnail": null,
+      "date": "Thu, 19 Mar 2026 19:10:27 GMT"
+    },
+    {
+      "id": "30",
+      "source": "tipranks.com",
+      "title": "Chifeng Jilong Gold Mining đề xuất cổ tức năm 2025",
+      "snippet": "Công ty khai thác vàng đề xuất mức cổ tức 0,32 RMB mỗi cổ phiếu sau một năm kinh doanh có lãi.",
+      "link": "https://www.tipranks.com/news/company-announcements/chifeng-jilong-gold-mining-proposes-final-2025-dividend-of-rmb-0-32-per-share",
+      "thumbnail": null,
+      "date": "Sun, 22 Mar 2026 12:07:56 GMT"
+    },
+    {
+      "id": "31",
+      "source": "mining.com",
+      "title": "Merdeka Gold nộp đơn niêm yết tại Hồng Kông",
+      "snippet": "Công ty khai thác vàng Indonesia tìm cách tiếp cận thị trường vốn quốc tế thông qua sàn giao dịch Hồng Kông.",
+      "link": "https://www.mining.com/web/merdeka-gold-submits-hong-kong-listing-application/",
+      "thumbnail": null,
+      "date": "Wed, 25 Mar 2026 05:48:07 GMT"
+    },
+    {
+      "id": "32",
+      "source": "ad-hoc-news.de",
+      "title": "Cổ phiếu PT Aneka Tambang Tbk chịu áp lực do biến động thị trường niken",
+      "snippet": "Giá niken biến động mạnh ảnh hưởng đến giá cổ phiếu của các công ty khai khoáng tại Indonesia.",
+      "link": "https://www.ad-hoc-news.de/boerse/news/ueberblick/pt-aneka-tambang-tbk-stock-faces-pressure-amid-nickel-market-volatility/68961650",
+      "thumbnail": null,
+      "date": "Sun, 22 Mar 2026 19:54:37 GMT"
+    },
+    {
+      "id": "33",
+      "source": "theglobeandmail.com",
+      "title": "New Gold công bố báo cáo tài chính năm 2025",
+      "snippet": "Công ty xác nhận hệ thống kiểm soát nội bộ mạnh mẽ và kết quả tài chính ổn định trong bối cảnh giá vàng biến động.",
+      "link": "https://www.theglobeandmail.com/investing/markets/stocks/NGD-A/pressreleases/878926/new-gold-files-2025-annual-financials-and-confirms-strong-internal-controls/",
+      "thumbnail": null,
+      "date": "Sat, 21 Mar 2026 11:46:29 GMT"
+    },
+    {
+      "id": "34",
+      "source": "forbes.com",
+      "title": "Giảm 40%, cổ phiếu Robinhood là cái bẫy giá trị hay món hời?",
+      "snippet": "Phân tích về nền tảng giao dịch tài chính Robinhood khi giá cổ phiếu sụt giảm mạnh bất chấp sự phổ biến của tiền điện tử.",
+      "link": "https://www.forbes.com/sites/greatspeculations/2026/03/19/down-40-is-robinhood-stock-a-value-trap-or-a-bargain/",
+      "thumbnail": null,
+      "date
