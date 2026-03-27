@@ -159,7 +159,7 @@ app.post("/api/run", authMiddleware, (req, res) => {
   runPipeline(); // Chạy nền
 });
 // Đặt sau tất cả các route API (dưới route /api/run)
-app.get("(.*)", (req, res) => {
+ app.get(/^\/(?!api).*/, (req, res) => {
   res.sendFile(path.join(__dirname, "../frontend/dist", "index.html"));
 });
 
