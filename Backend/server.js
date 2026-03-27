@@ -147,7 +147,7 @@ app.get("/api/status", authMiddleware, async (_req, res) => {
   }
 });
 
-app.post("/api/run", authMiddleware, (req, res) => {
+app.post("/api/bot/trigger", authMiddleware, (req, res) => {
   if (pipelineState.isRunning) {
     return res
       .status(409)
