@@ -1,5 +1,12 @@
 import React, { useEffect, useState } from "react";
-import { getReports, getReportDetail } from "./services/api";
+import {
+  getReports,
+  getReportDetail,
+  loginUser,
+  triggerBotManual,
+  updateBotSchedule,
+} from "./services/api";
+
 import {
   TrendingUp,
   ShieldAlert,
@@ -16,6 +23,11 @@ import {
   ChevronRight,
   Activity,
   Layers,
+  Settings,
+  Lock,
+  Play,
+  Save,
+  RefreshCw,
 } from "lucide-react";
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
@@ -64,7 +76,7 @@ function getSentimentStyle(s = "") {
   return { emoji: "⚪", color: "text-blue-400", border: "border-blue-400/40" };
 }
 
-// ─── Thumbnail với lazy loading + fallback ───────────────────────────────────
+// ─── Sub Components ───────────────────────────────────────────────────────────
 function ArticleThumbnail({ src, alt, className = "" }) {
   const [imgSrc, setImgSrc] = useState(src);
   const [failed, setFailed] = useState(!src);
@@ -84,14 +96,13 @@ function ArticleThumbnail({ src, alt, className = "" }) {
       src={imgSrc}
       alt={alt || "Article thumbnail"}
       className={`w-full object-cover ${className}`}
-      loading="lazy" // ← Quan trọng: tiết kiệm dữ liệu
-      decoding="async" // Tối ưu decode
+      loading="lazy"
+      decoding="async"
       onError={() => setFailed(true)}
     />
   );
 }
 
-// ─── Tab Button ──────────────────────────────────────────────────────────────
 function TabBtn({ active, onClick, icon: Icon, label, count }) {
   return (
     <button
@@ -112,7 +123,6 @@ function TabBtn({ active, onClick, icon: Icon, label, count }) {
   );
 }
 
-// ─── Difficulty Bar ───────────────────────────────────────────────────────────
 function DifficultyBar({ value }) {
   const color =
     value <= 3 ? "bg-emerald-400" : value <= 6 ? "bg-amber-400" : "bg-red-400";
@@ -133,7 +143,6 @@ function DifficultyBar({ value }) {
   );
 }
 
-// ─── Card Cashflow Blueprint ──────────────────────────────────────────────────
 function BlueprintCard({ bp, idx }) {
   const [open, setOpen] = useState(false);
   return (
@@ -197,21 +206,15 @@ function BlueprintCard({ bp, idx }) {
   );
 }
 
-// ─── Card Tin tức (với thumbnail) ────────────────────────────────────────────
-// ─── Card Tin tức (tối ưu ảnh dạng đường link) ───────────────────────────────
 function ArticleCard({ article }) {
   return (
     <article className="bg-[#111] border border-white/8 hover:border-[#D4AF37]/30 transition-all group flex flex-col overflow-hidden rounded-lg">
-      {/* Phần ảnh - chỉ là đường link + lazy loading */}
       <div className="relative overflow-hidden">
         <ArticleThumbnail
           src={article.thumbnail}
           alt={article.title}
-          className="h-48 w-full" // Bạn có thể chỉnh chiều cao tùy ý
+          className="h-48 w-full"
         />
-
-        {/* Optional: Overlay gradient để title dễ đọc hơn nếu cần */}
-        {/* <div className="absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t from-black/80 to-transparent" /> */}
       </div>
 
       <div className="p-4 flex flex-col flex-1">
@@ -248,37 +251,119 @@ function ArticleCard({ article }) {
   );
 }
 
+// ─── Login Screen ─────────────────────────────────────────────────────────────
+function LoginScreen({ onLogin }) {
+  const [username, setUsername] = useState("");
+  const [password, setPassword] = useState("");
+  const [loading, setLoading] = useState(false);
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setLoading(true);
+    try {
+      await loginUser({ username, password });
+      onLogin();
+    } catch (err) {
+      alert("Đăng nhập thất bại. Vui lòng kiểm tra tài khoản/mật khẩu.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-[#0A0A0A] flex flex-col items-center justify-center font-serif px-4">
+      <div className="w-full max-w-md bg-[#111] border border-[#D4AF37]/20 p-8 shadow-[0_0_30px_rgba(212,175,55,0.05)]">
+        <div className="text-center mb-8">
+          <Lock size={32} className="text-[#D4AF37] mx-auto mb-4" />
+          <h1 className="text-2xl font-bold tracking-[0.15em] text-[#D4AF37] uppercase">
+            FinSight <span className="font-light italic text-white">AI</span>
+          </h1>
+          <p className="text-xs text-gray-500 uppercase tracking-widest mt-2">
+            Hệ thống phân tích độc quyền
+          </p>
+        </div>
+
+        <form onSubmit={handleSubmit} className="space-y-5">
+          <div>
+            <label className="block text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-1.5">
+              Tài khoản
+            </label>
+            <input
+              type="text"
+              value={username}
+              onChange={(e) => setUsername(e.target.value)}
+              required
+              className="w-full bg-[#1a1a1a] border border-white/10 text-white px-4 py-2.5 text-sm focus:outline-none focus:border-[#D4AF37]/50 transition-colors"
+            />
+          </div>
+          <div>
+            <label className="block text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-1.5">
+              Mật khẩu
+            </label>
+            <input
+              type="password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              required
+              className="w-full bg-[#1a1a1a] border border-white/10 text-white px-4 py-2.5 text-sm focus:outline-none focus:border-[#D4AF37]/50 transition-colors"
+            />
+          </div>
+          <button
+            type="submit"
+            disabled={loading}
+            className="w-full bg-[#D4AF37] hover:bg-[#C5A028] text-black font-bold uppercase tracking-widest text-xs py-3 mt-4 flex justify-center items-center gap-2 transition-colors disabled:opacity-50"
+          >
+            {loading ? (
+              <RefreshCw className="animate-spin" size={14} />
+            ) : (
+              "Truy cập hệ thống"
+            )}
+          </button>
+        </form>
+      </div>
+    </div>
+  );
+}
+
 // ─── Main App ─────────────────────────────────────────────────────────────────
 export default function App() {
+  const [isAuth, setIsAuth] = useState(false);
   const [reports, setReports] = useState([]);
   const [selectedReport, setSelectedReport] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [detailLoading, setDetailLoading] = useState(false); // Thêm loading riêng cho Detail
+  const [detailLoading, setDetailLoading] = useState(false);
   const [error, setError] = useState(null);
   const [activeTab, setActiveTab] = useState("tong-quan");
 
-  useEffect(() => {
-    (async () => {
-      try {
-        setLoading(true);
-        const list = ensureArray(await getReports());
-        setReports(list);
+  // Control Panel States
+  const [triggerLoading, setTriggerLoading] = useState(false);
+  const [scheduleTime, setScheduleTime] = useState("06:00");
+  const [saveScheduleLoading, setSaveScheduleLoading] = useState(false);
 
-        if (list.length > 0) {
-          // Lấy ID báo cáo đầu tiên (_id từ Mongo)
-          const firstReportId = list[0]._id || list[0].id;
-          const detail = await getReportDetail(firstReportId);
-          setSelectedReport(detail);
-        } else {
-          setError("Chưa có báo cáo nào. Hãy chạy backend để thu thập.");
-        }
-      } catch (err) {
-        setError("Không thể kết nối đến máy chủ API Database.");
-      } finally {
-        setLoading(false);
+  useEffect(() => {
+    if (isAuth) fetchData();
+  }, [isAuth]);
+
+  const fetchData = async () => {
+    try {
+      setLoading(true);
+      setError(null);
+      const list = ensureArray(await getReports());
+      setReports(list);
+
+      if (list.length > 0) {
+        const firstReportId = list[0]._id || list[0].id;
+        const detail = await getReportDetail(firstReportId);
+        setSelectedReport(detail);
+      } else {
+        setSelectedReport(null);
       }
-    })();
-  }, []);
+    } catch (err) {
+      setError("Không thể kết nối đến máy chủ API Database.");
+    } finally {
+      setLoading(false);
+    }
+  };
 
   const switchReport = async (reportId) => {
     if (
@@ -286,19 +371,60 @@ export default function App() {
       (selectedReport._id === reportId || selectedReport.id === reportId)
     )
       return;
+
     try {
       setDetailLoading(true);
       const detail = await getReportDetail(reportId);
       setSelectedReport(detail);
-    } catch {
-      /* ignore */
+    } catch (err) {
+      console.error("Switch report error:", err);
     } finally {
       setDetailLoading(false);
     }
   };
 
-  // ── Loading Tổng Quát ──
-  if (loading)
+  // Control Panel Handlers
+  const handleTriggerBot = async () => {
+    if (
+      !window.confirm(
+        "Bạn có chắc muốn kích hoạt Bot quét dữ liệu ngay bây giờ? Quá trình này có thể mất vài phút.",
+      )
+    )
+      return;
+
+    setTriggerLoading(true);
+    try {
+      await triggerBotManual();
+      alert(
+        "Bot đã được kích hoạt chạy ngầm. Vui lòng tải lại trang sau vài phút để xem dữ liệu mới.",
+      );
+      // Tự động refresh data sau khi trigger
+      setTimeout(fetchData, 8000);
+    } catch (error) {
+      alert("Có lỗi xảy ra khi gọi Bot. Vui lòng kiểm tra backend.");
+    } finally {
+      setTriggerLoading(false);
+    }
+  };
+
+  const handleSaveSchedule = async () => {
+    setSaveScheduleLoading(true);
+    try {
+      await updateBotSchedule({ runTime: scheduleTime });
+      alert(
+        `Đã lưu cấu hình: Bot sẽ tự động chạy vào lúc ${scheduleTime} mỗi ngày.`,
+      );
+    } catch (error) {
+      alert("Lỗi khi lưu cấu hình hẹn giờ.");
+    } finally {
+      setSaveScheduleLoading(false);
+    }
+  };
+
+  // ── Loading & Auth ──
+  if (!isAuth) return <LoginScreen onLogin={() => setIsAuth(true)} />;
+
+  if (loading) {
     return (
       <div className="bg-[#0A0A0A] h-screen flex flex-col items-center justify-center font-serif">
         <div className="relative mb-6">
@@ -309,34 +435,24 @@ export default function App() {
           FinSight AI
         </div>
         <div className="text-gray-600 text-xs tracking-widest uppercase mt-2">
-          Đang tải dữ liệu từ Database...
+          Đang tải dữ liệu...
         </div>
       </div>
     );
+  }
 
-  // ── Error ──
-  if (error || !selectedReport)
-    return (
-      <div className="bg-[#0A0A0A] h-screen flex flex-col items-center justify-center font-serif p-6 text-center">
-        <ShieldAlert size={48} className="text-red-500 mb-4" />
-        <h2 className="text-white text-lg uppercase tracking-widest font-bold mb-2">
-          Gián đoạn hệ thống
-        </h2>
-        <p className="text-gray-500 text-sm max-w-sm">
-          {error || "Không tìm thấy báo cáo."}
-        </p>
-      </div>
-    );
-
-  // ── Phân rã dữ liệu bám sát Schema MongoDB ──
+  // ── Data Extraction ──
   const insights = selectedReport?.insights || {};
   const systemThinking = insights?.system_thinking || {};
   const cashflowBPs = ensureArray(insights?.cashflow_blueprints);
-  const newsXray = ensureArray(insights?.news_x_ray); // Thống nhất dùng news_x_ray
+  const newsXray = ensureArray(insights?.news_x_ray);
   const alphaTrends = ensureArray(insights?.alpha_trends);
   const rawArticles = ensureArray(selectedReport?.rawArticles);
 
-  const sentiment = getSentimentStyle(systemThinking.market_sentiment_macro);
+  const sentiment = selectedReport
+    ? getSentimentStyle(systemThinking.market_sentiment_macro)
+    : getSentimentStyle("");
+
   const hiddenSignals = ensureArray(systemThinking.hidden_signals);
 
   const TABS = [
@@ -355,11 +471,12 @@ export default function App() {
       count: rawArticles.length,
     },
     { id: "lich-su", label: "Lịch sử", icon: BookOpen, count: reports.length },
+    { id: "dieu-khien", label: "Hệ thống", icon: Settings, count: undefined },
   ];
 
   return (
-    <div className="min-h-screen bg-[#0A0A0A] text-[#E0E0E0] font-serif">
-      {/* ── HEADER ── */}
+    <div className="min-h-screen bg-[#0A0A0A] text-[#E0E0E0] font-serif pb-20">
+      {/* HEADER */}
       <header className="sticky top-0 z-50 bg-[#0A0A0A]/95 backdrop-blur-md border-b border-[#D4AF37]/20">
         <div className="max-w-[1400px] mx-auto px-4 sm:px-6">
           <div className="flex items-center justify-between py-3 border-b border-white/5">
@@ -373,17 +490,26 @@ export default function App() {
               </p>
             </div>
             <div className="text-right hidden sm:block">
-              <div
-                className={`text-xs font-bold ${sentiment.color} flex items-center gap-1.5 justify-end`}
-              >
-                <span>{sentiment.emoji}</span>
-                <span className="hidden md:inline truncate max-w-[200px]">
-                  {systemThinking.market_sentiment_macro || "Đang phân tích..."}
-                </span>
-              </div>
-              <div className="text-[10px] text-gray-600 mt-0.5">
-                {new Date(selectedReport.timestamp).toLocaleString("vi-VN")}
-              </div>
+              {selectedReport ? (
+                <>
+                  <div
+                    className={`text-xs font-bold ${sentiment.color} flex items-center gap-1.5 justify-end`}
+                  >
+                    <span>{sentiment.emoji}</span>
+                    <span className="hidden md:inline truncate max-w-[200px]">
+                      {systemThinking.market_sentiment_macro ||
+                        "Đang phân tích..."}
+                    </span>
+                  </div>
+                  <div className="text-[10px] text-gray-600 mt-0.5">
+                    {new Date(selectedReport.timestamp).toLocaleString("vi-VN")}
+                  </div>
+                </>
+              ) : (
+                <div className="text-xs font-bold text-gray-500 uppercase tracking-widest">
+                  Hệ thống đang chờ dữ liệu
+                </div>
+              )}
             </div>
           </div>
 
@@ -402,18 +528,109 @@ export default function App() {
         </div>
       </header>
 
-      {/* ── CONTENT ── */}
+      {/* MAIN CONTENT */}
       <main className="max-w-[1400px] mx-auto px-4 sm:px-6 py-6 relative">
-        {/* Loading overlay khi đổi báo cáo chi tiết */}
         {detailLoading && (
           <div className="absolute inset-0 bg-[#0A0A0A]/50 backdrop-blur-sm z-40 flex items-center justify-center">
-            <div className="w-8 h-8 border-2 border-t-[#D4AF37] border-white/10 rounded-full animate-spin"></div>
+            <div className="w-8 h-8 border-2 border-t-[#D4AF37] border-white/10 rounded-full animate-spin" />
           </div>
         )}
 
-        {/* ════ TAB: TỔNG QUAN ════ */}
-        {activeTab === "tong-quan" && (
+        {/* TAB: ĐIỀU KHIỂN HỆ THỐNG */}
+        {activeTab === "dieu-khien" && (
+          <div className="max-w-3xl mx-auto space-y-6">
+            <div className="bg-[#111] border border-white/10 p-6 relative overflow-hidden">
+              <div className="absolute right-0 top-0 opacity-5 pointer-events-none">
+                <Settings size={150} />
+              </div>
+              <h2 className="text-sm text-[#D4AF37] font-bold uppercase tracking-widest mb-6 flex items-center gap-2">
+                <Settings size={16} /> Bảng Điều Khiển Bot AI
+              </h2>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                {/* Trigger Manual */}
+                <div className="space-y-4 bg-white/5 p-5 border border-white/5 rounded">
+                  <h3 className="text-xs font-bold text-white uppercase tracking-widest">
+                    Kích hoạt tức thì
+                  </h3>
+                  <p className="text-[11px] text-gray-400">
+                    Ép buộc Bot chạy quét và phân tích ngay lập tức.
+                  </p>
+                  <button
+                    onClick={handleTriggerBot}
+                    disabled={triggerLoading}
+                    className="w-full bg-[#D4AF37] hover:bg-[#C5A028] text-black font-bold uppercase tracking-widest text-xs py-3 flex justify-center items-center gap-2 disabled:opacity-50 transition-colors"
+                  >
+                    {triggerLoading ? (
+                      <RefreshCw size={14} className="animate-spin" />
+                    ) : (
+                      <Play size={14} fill="currentColor" />
+                    )}
+                    {triggerLoading ? "Đang chạy Bot..." : "Khởi chạy Bot ngay"}
+                  </button>
+                </div>
+
+                {/* Schedule Setting */}
+                <div className="space-y-4 bg-white/5 p-5 border border-white/5 rounded">
+                  <h3 className="text-xs font-bold text-white uppercase tracking-widest">
+                    Cấu hình tự động
+                  </h3>
+                  <p className="text-[11px] text-gray-400">
+                    Chọn thời gian Bot tự động chạy mỗi ngày.
+                  </p>
+                  <div className="flex items-center gap-3">
+                    <input
+                      type="time"
+                      value={scheduleTime}
+                      onChange={(e) => setScheduleTime(e.target.value)}
+                      className="flex-1 bg-[#1a1a1a] border border-white/10 text-white px-4 py-2 text-sm focus:outline-none focus:border-[#D4AF37]/50"
+                    />
+                    <button
+                      onClick={handleSaveSchedule}
+                      disabled={saveScheduleLoading}
+                      className="bg-white/10 hover:bg-white/20 border border-white/10 text-white font-bold uppercase tracking-widest text-xs px-6 py-2.5 flex items-center gap-2 transition-colors"
+                    >
+                      {saveScheduleLoading ? (
+                        <RefreshCw size={14} className="animate-spin" />
+                      ) : (
+                        <Save size={14} />
+                      )}
+                      Lưu
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Empty State */}
+        {!selectedReport &&
+          activeTab !== "dieu-khien" &&
+          activeTab !== "lich-su" && (
+            <div className="bg-[#111] border border-dashed border-white/20 p-12 text-center rounded">
+              <DatabaseEmptyIcon />
+              <h2 className="text-white font-bold tracking-widest uppercase mb-3">
+                Chưa có dữ liệu phân tích
+              </h2>
+              <p className="text-gray-500 max-w-md mx-auto">
+                Hệ thống hiện chưa có báo cáo nào. Vui lòng vào tab{" "}
+                <strong className="text-[#D4AF37]">HỆ THỐNG</strong> để kích
+                hoạt Bot.
+              </p>
+              <button
+                onClick={() => setActiveTab("dieu-khien")}
+                className="mt-6 border border-[#D4AF37] text-[#D4AF37] px-8 py-2.5 text-xs font-bold uppercase tracking-widest hover:bg-[#D4AF37] hover:text-black transition-colors"
+              >
+                Mở Bảng Điều Khiển
+              </button>
+            </div>
+          )}
+
+        {/* TAB: TỔNG QUAN */}
+        {activeTab === "tong-quan" && selectedReport && (
           <div className="space-y-6">
+            {/* Sentiment Macro */}
             <div
               className={`border ${sentiment.border} bg-[#111] p-5 relative overflow-hidden`}
             >
@@ -431,7 +648,6 @@ export default function App() {
             </div>
 
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-              {/* Tín hiệu ngầm */}
               <div className="bg-[#111] border border-white/10 p-5">
                 <h2 className="text-[10px] text-[#D4AF37] font-bold uppercase tracking-widest mb-4 flex items-center gap-2">
                   <Layers size={13} /> Tín hiệu ngầm
@@ -451,7 +667,6 @@ export default function App() {
                 </div>
               </div>
 
-              {/* Alpha Trends */}
               <div className="bg-[#111] border border-white/10 p-5">
                 <h2 className="text-[10px] text-[#D4AF37] font-bold uppercase tracking-widest mb-4 flex items-center gap-2">
                   <TrendingUp size={13} /> Xu hướng Alpha
@@ -471,44 +686,48 @@ export default function App() {
               </div>
             </div>
 
-            {/* Preview blueprints */}
-            <div>
-              <div className="flex items-center justify-between mb-3">
-                <h2 className="text-[10px] text-[#D4AF37] font-bold uppercase tracking-widest flex items-center gap-2">
-                  <Zap size={13} /> Cơ hội dòng tiền nổi bật
-                </h2>
-                <button
-                  onClick={() => setActiveTab("co-hoi")}
-                  className="text-[10px] text-gray-500 hover:text-[#D4AF37] transition-colors uppercase tracking-widest font-bold flex items-center gap-1"
-                >
-                  Xem tất cả <ChevronRight size={12} />
-                </button>
-              </div>
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                {cashflowBPs.slice(0, 3).map((bp, i) => (
-                  <div
-                    key={i}
-                    className="bg-[#111] border border-white/10 hover:border-[#D4AF37]/30 p-4 transition-all"
+            {/* Preview Blueprints */}
+            {cashflowBPs.length > 0 && (
+              <div>
+                <div className="flex items-center justify-between mb-3">
+                  <h2 className="text-[10px] text-[#D4AF37] font-bold uppercase tracking-widest flex items-center gap-2">
+                    <Zap size={13} /> Cơ hội dòng tiền nổi bật
+                  </h2>
+                  <button
+                    onClick={() => setActiveTab("co-hoi")}
+                    className="text-[10px] text-gray-500 hover:text-[#D4AF37] transition-colors uppercase tracking-widest font-bold flex items-center gap-1"
                   >
-                    <span className="text-[9px] text-[#D4AF37] font-black uppercase tracking-widest">
-                      Blueprint #{String(i + 1).padStart(2, "0")}
-                    </span>
-                    <p className="text-sm font-bold text-white mt-1.5 mb-2 line-clamp-2 leading-snug">
-                      {bp.lean_mvp_solution}
-                    </p>
-                    <div className="flex items-center gap-1.5 text-[10px] text-[#D4AF37]">
-                      <Zap size={10} />
-                      <span className="truncate">{bp.monetization_engine}</span>
+                    Xem tất cả <ChevronRight size={12} />
+                  </button>
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                  {cashflowBPs.slice(0, 3).map((bp, i) => (
+                    <div
+                      key={i}
+                      className="bg-[#111] border border-white/10 hover:border-[#D4AF37]/30 p-4 transition-all"
+                    >
+                      <span className="text-[9px] text-[#D4AF37] font-black uppercase tracking-widest">
+                        Blueprint #{String(i + 1).padStart(2, "0")}
+                      </span>
+                      <p className="text-sm font-bold text-white mt-1.5 mb-2 line-clamp-2 leading-snug">
+                        {bp.lean_mvp_solution}
+                      </p>
+                      <div className="flex items-center gap-1.5 text-[10px] text-[#D4AF37]">
+                        <Zap size={10} />
+                        <span className="truncate">
+                          {bp.monetization_engine}
+                        </span>
+                      </div>
                     </div>
-                  </div>
-                ))}
+                  ))}
+                </div>
               </div>
-            </div>
+            )}
           </div>
         )}
 
-        {/* ════ TAB: CƠ HỘI ════ */}
-        {activeTab === "co-hoi" && (
+        {/* TAB: CƠ HỘI */}
+        {activeTab === "co-hoi" && selectedReport && (
           <div className="space-y-3 max-w-3xl mx-auto">
             <p className="text-xs text-gray-500 mb-4">
               Click vào từng card để xem chi tiết đầy đủ
@@ -519,7 +738,7 @@ export default function App() {
           </div>
         )}
 
-        {/* ════ TAB: TÍN HIỆU ════ */}
+        {/* TAB: TÍN HIỆU */}
         {activeTab === "tin-hieu" && (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             {newsXray.map((news, i) => {
@@ -527,12 +746,14 @@ export default function App() {
                 RATING_CONFIG[news.action_rating] || RATING_CONFIG.Watch;
               const RatingIcon = cfg.icon;
               return (
-                <div key={i} className={`border ${cfg.bg} p-5 space-y-3`}>
-                  {/* HIỂN THỊ THUMBNAIL TẠI ĐÂY */}
+                <div
+                  key={i}
+                  className={`border ${cfg.bg} p-5 space-y-3 rounded`}
+                >
                   {news.thumbnail && (
                     <img
                       src={news.thumbnail}
-                      className="w-full h-32 object-cover mb-2 rounded border border-white/10"
+                      className="w-full h-32 object-cover rounded border border-white/10"
                       alt="news"
                     />
                   )}
@@ -569,7 +790,7 @@ export default function App() {
           </div>
         )}
 
-        {/* ════ TAB: NGUỒN TIN ════ */}
+        {/* TAB: NGUỒN TIN */}
         {activeTab === "nguon-tin" && (
           <div>
             {rawArticles.length > 0 ? (
@@ -590,7 +811,7 @@ export default function App() {
           </div>
         )}
 
-        {/* ════ TAB: LỊCH SỬ (Khớp Id của MongoDB) ════ */}
+        {/* TAB: LỊCH SỬ */}
         {activeTab === "lich-su" && (
           <div className="max-w-lg mx-auto space-y-2">
             <p className="text-xs text-gray-500 mb-4">
@@ -630,16 +851,11 @@ export default function App() {
                       </p>
                     </div>
                   </div>
-                  <div className="flex items-center gap-2">
-                    <span className="text-[10px] text-gray-600">
-                      {new Date(report.timestamp).toLocaleTimeString("vi-VN", {
-                        hour: "2-digit",
-                        minute: "2-digit",
-                      })}
-                    </span>
-                    {isActive && (
-                      <span className="w-1.5 h-1.5 rounded-full bg-[#D4AF37]" />
-                    )}
+                  <div className="text-[10px] text-gray-600">
+                    {new Date(report.timestamp).toLocaleTimeString("vi-VN", {
+                      hour: "2-digit",
+                      minute: "2-digit",
+                    })}
                   </div>
                 </button>
               );
@@ -649,4 +865,9 @@ export default function App() {
       </main>
     </div>
   );
+}
+
+// Empty Icon
+function DatabaseEmptyIcon() {
+  return <ShieldAlert size={48} className="text-gray-600 mb-4 opacity-50" />;
 }

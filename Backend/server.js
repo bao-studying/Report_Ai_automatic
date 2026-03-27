@@ -1,5 +1,5 @@
 /**
- * server.js — FinSight AI Server (MongoDB + Basic Auth Edition)
+ * server.js — FinSight AI Server (MongoDB + Basic Auth + Serve Frontend)
  * Chạy: node server.js
  */
 
@@ -7,8 +7,8 @@ require("dotenv").config();
 const express = require("express");
 const cors = require("cors");
 const mongoose = require("mongoose");
-const auth = require("basic-auth"); // npm install basic-auth
-const path = require("path"); // Thêm dòng này cạnh các require khác
+const auth = require("basic-auth");
+const path = require("path");
 
 const Report = require("./models/Report");
 const { analyzeMarketWithAI } = require("./ai-engine");
@@ -17,7 +17,8 @@ const { fetchNewsWithFallback } = require("./search-service");
 
 // ─── Cấu hình ─────────────────────────────────────────────────────────────────
 const PORT = process.env.PORT || 10000;
-const MONGO_URI = process.env.MONGO_URI || "mongodb://localhost:27017/finsight_ai";
+const MONGO_URI =
+  process.env.MONGO_URI || "mongodb://localhost:27017/finsight_ai";
 
 const INTERVAL_MS = process.env.INTERVAL_HOURS
   ? parseInt(process.env.INTERVAL_HOURS) * 3600000
@@ -44,7 +45,7 @@ const pipelineState = {
 };
 
 // ══════════════════════════════════════════════════════════════════════════════
-//  KẾT NỐI MONGODB
+//  KẾT NỐI MONGODB — GIỮ NGUYÊN CÁCH CŨ CỦA BẠN
 // ══════════════════════════════════════════════════════════════════════════════
 async function connectDB() {
   try {
@@ -52,7 +53,9 @@ async function connectDB() {
     console.log("🍃 MongoDB Connected: FinSight Database");
   } catch (err) {
     console.error("🔥 Không thể kết nối MongoDB:", err.message);
-    console.error("   👉 Kiểm tra MONGO_URI trong .env");
+    console.error(
+      "   👉 Kiểm tra MONGO_URI trong .env hoặc MongoDB có đang chạy không.",
+    );
     process.exit(1);
   }
 }
@@ -73,35 +76,34 @@ const authMiddleware = (req, res, next) => {
 //  EXPRESS APP
 // ══════════════════════════════════════════════════════════════════════════════
 const app = express();
-app.use(cors());
+
+// CORS hỗ trợ cả Dev (Vite) và Production
+app.use(
+  cors({
+    origin: [
+      "http://localhost:5173",
+      "http://localhost:3000",
+      "http://localhost:5174",
+    ],
+    credentials: true,
+  }),
+);
+
 app.use(express.json());
 
-// ── Public routes ──
-// app.get("/", (req, res) => {
-//   res.send(`
-//     <div style="font-family: system-ui; text-align: center; padding: 60px 20px; background: #0a0a0a; color: #ddd;">
-//       <h1 style="color: #D4AF37;">🚀 FinSight AI Server</h1>
-//       <p><strong>Trạng thái:</strong> Đang chạy</p>
-//       <p>Chu kỳ tự động: <strong>${INTERVAL_MS / 3600000} giờ</strong></p>
-//       <p style="margin-top: 20px;">
-//         <a href="/api/status" style="color: #D4AF37;">→ Xem trạng thái Pipeline</a><br>
-//         <a href="/api/reports" style="color: #D4AF37;">→ Xem danh sách báo cáo (yêu cầu đăng nhập)</a>
-//       </p>
-//       <p style="font-size: 12px; margin-top: 40px; color: #555;">
-//         Protected by Basic Auth • ${new Date().toLocaleString("vi-VN")}
-//       </p>
-//     </div>
-//   `);
-// });
+// Phục vụ build của React Frontend (quan trọng khi deploy)
 app.use(express.static(path.join(__dirname, "../frontend/dist")));
 
+// Public route
 app.get("/ping", (req, res) => res.send("pong"));
 
-// ── Protected routes ──
+// ── Protected API Routes ──
 app.get("/api/reports", authMiddleware, async (_req, res) => {
   try {
     const reports = await Report.find()
-      .select("timestamp insights.system_thinking.market_sentiment_macro")
+      .select(
+        "timestamp insights.system_thinking.market_sentiment_macro insights.alpha_trends",
+      )
       .sort({ timestamp: -1 })
       .limit(20)
       .lean();
@@ -111,6 +113,7 @@ app.get("/api/reports", authMiddleware, async (_req, res) => {
         id: r._id,
         timestamp: r.timestamp,
         sentiment: r.insights?.system_thinking?.market_sentiment_macro || "N/A",
+        topTrends: r.insights?.alpha_trends?.slice(0, 2) || [],
       })),
     );
   } catch (err) {
@@ -123,7 +126,6 @@ app.get("/api/reports/:id", authMiddleware, async (req, res) => {
     const report = await Report.findById(req.params.id).lean();
     if (!report)
       return res.status(404).json({ error: "Báo cáo không tồn tại" });
-
     res.json(report);
   } catch (err) {
     if (err.name === "CastError")
@@ -151,15 +153,14 @@ app.post("/api/run", authMiddleware, (req, res) => {
       .status(409)
       .json({ message: "Pipeline đang chạy, vui lòng đợi." });
   }
-
   res.json({
     message: "Pipeline đã được kích hoạt thành công. Theo dõi tại /api/status",
   });
-
   runPipeline(); // Chạy nền
 });
-// Đặt sau tất cả các route API (dưới route /api/run)
- app.get(/^\/(?!api).*/, (req, res) => {
+
+// ── Catch-all route cho React Router (Phải đặt sau tất cả route API)
+app.get(/^\/(?!api).*/, (req, res) => {
   res.sendFile(path.join(__dirname, "../frontend/dist", "index.html"));
 });
 
@@ -207,7 +208,7 @@ async function collectMarketData() {
     snippet: item.snippet?.trim() || "Không có mô tả",
     source: extractDomain(item.source),
     date: item.date || null,
-    thumbnail: item.thumbnail || null,
+    thumbnail: item.thumbnail || null, // Giữ thumbnail nếu có
   }));
 }
 
@@ -281,8 +282,7 @@ process.on("SIGTERM", () => shutdown("SIGTERM"));
     console.log("==========================================\n");
   });
 
-  // KHÔNG gọi runPipeline() ngay lập tức
-  // Chỉ chạy theo lịch setInterval (hoặc qua nút /api/run)
+  // Không chạy pipeline ngay khi khởi động
   setInterval(runPipeline, INTERVAL_MS);
 
   console.log(

@@ -2,7 +2,7 @@ const mongoose = require("mongoose");
 
 const ReportSchema = new mongoose.Schema(
   {
-    timestamp: { type: Date, default: Date.now, index: -1 }, // ✅ Index để sort nhanh
+    timestamp: { type: Date, default: Date.now, index: -1 },
 
     insights: {
       system_thinking: {
@@ -24,21 +24,18 @@ const ReportSchema = new mongoose.Schema(
         {
           news_summary: String,
           tags: [String],
-          action_rating: { type: String, enum: ["Act", "Watch", "Ignore"] }, // ✅ Validate enum
+          action_rating: { type: String, enum: ["Act", "Watch", "Ignore"] },
         },
       ],
     },
-
     rawArticles: [mongoose.Schema.Types.Mixed],
   },
   {
-    timestamps: false, // Dùng field timestamp tự quản lý
-    // ✅ TTL: Tự động xóa báo cáo sau 30 ngày để tránh DB phình to
-    expireAfterSeconds: 30 * 24 * 60 * 60,
+    timestamps: false,
+    expireAfterSeconds: 30 * 24 * 60 * 60, // TTL 30 ngày
   },
 );
 
-// ✅ TTL index — MongoDB tự dọn document cũ hơn 30 ngày
 ReportSchema.index({ timestamp: 1 }, { expireAfterSeconds: 30 * 24 * 60 * 60 });
 
 module.exports = mongoose.model("Report", ReportSchema);
