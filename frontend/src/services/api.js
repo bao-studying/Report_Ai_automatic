@@ -31,4 +31,3 @@ export const updateBotSchedule = async (scheduleData) => {
   const response = await axios.post(`${API_URL}/bot/schedule`, scheduleData);
   return response.data;
 };
-

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, useRef } from "react";
 import {
   getReports,
   getReportDetail,
@@ -6,7 +6,7 @@ import {
   triggerBotManual,
   updateBotSchedule,
 } from "./services/api";
-
+import { io } from "socket.io-client";
 import {
   TrendingUp,
   ShieldAlert,
@@ -32,6 +32,7 @@ import {
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 const ensureArray = (v) => (Array.isArray(v) ? v : []);
+const socket = io("https://report-ai-automatic.onrender.com"); // Production backend (tích hợp từ code thứ 2)
 
 const RATING_CONFIG = {
   Act: {
@@ -251,6 +252,45 @@ function ArticleCard({ article }) {
   );
 }
 
+// ─── Terminal Console (tích hợp từ code thứ 2) ───────────────────────────────
+function TerminalConsole({ logs, isRunning }) {
+  const terminalRef = useRef(null);
+
+  useEffect(() => {
+    if (terminalRef.current) {
+      terminalRef.current.scrollTop = terminalRef.current.scrollHeight;
+    }
+  }, [logs]);
+
+  return (
+    <div
+      ref={terminalRef}
+      className="bg-black border border-[#D4AF37]/30 rounded-2xl p-5 h-96 overflow-y-auto font-mono text-xs leading-relaxed text-emerald-300/90 scrollbar-thin scrollbar-thumb-[#D4AF37]/30"
+    >
+      {logs.length === 0 ? (
+        <div className="text-gray-500 italic flex items-center gap-2">
+          <span className="text-[#D4AF37]">›</span>
+          Chờ lệnh kích hoạt Bot...
+        </div>
+      ) : (
+        logs.map((log, index) => (
+          <div key={index} className="mb-1.5 break-words">
+            <span className="text-[#D4AF37] mr-3 select-none">›</span>
+            {log}
+          </div>
+        ))
+      )}
+
+      {isRunning && (
+        <div className="flex items-center gap-2 text-amber-400 mt-4 animate-pulse">
+          <div className="w-2 h-2 bg-current rounded-full" />
+          Bot đang chạy...
+        </div>
+      )}
+    </div>
+  );
+}
+
 // ─── Login Screen ─────────────────────────────────────────────────────────────
 function LoginScreen({ onLogin }) {
   const [username, setUsername] = useState("");
@@ -335,11 +375,93 @@ export default function App() {
   const [error, setError] = useState(null);
   const [activeTab, setActiveTab] = useState("tong-quan");
 
+  const [logs, setLogs] = useState([]);
+  const [isBotRunning, setIsBotRunning] = useState(false);
+
   // Control Panel States
   const [triggerLoading, setTriggerLoading] = useState(false);
   const [scheduleTime, setScheduleTime] = useState("06:00");
   const [saveScheduleLoading, setSaveScheduleLoading] = useState(false);
+  // ─── Socket Configuration (TỰ ĐỘNG local / production) ─────────────────────
+  const SOCKET_URL =
+    window.location.hostname === "localhost" ||
+    window.location.hostname === "127.0.0.1"
+      ? "http://localhost:10000" // ← Backend local của bạn (port 10000)
+      : "https://report-ai-automatic.onrender.com";
 
+  console.log(`🔌 Connecting to Socket.IO: ${SOCKET_URL}`);
+
+  const socket = io(SOCKET_URL, {
+    reconnection: true,
+    reconnectionAttempts: 10,
+    reconnectionDelay: 1000,
+    timeout: 15000,
+    transports: ["websocket", "polling"], // Thêm polling để ổn định hơn khi local
+  });
+  // ─── Socket & Real-time (đã merge logic từ cả 2 code) ─────────────────────
+  // ─── Socket & Real-time ───────────────────────────────────────────────────
+  useEffect(() => {
+    console.log(
+      "%c🔌 Socket.IO đang kết nối...",
+      "color:#D4AF37;font-weight:bold",
+    );
+
+    const handleConnect = () => {
+      console.log(
+        "%c✅ Socket.IO CONNECTED thành công!",
+        "color:#22c55e;font-weight:bold",
+      );
+      setLogs((prev) => [...prev, "✅ Kết nối Socket.IO thành công"]);
+    };
+
+    const handleConnectError = (err) => {
+      console.error("❌ Socket connection error:", err.message);
+      setLogs((prev) => [...prev, `❌ Socket lỗi: ${err.message}`]);
+    };
+
+    const handleDisconnect = (reason) => {
+      console.warn(`⚠️ Socket disconnected: ${reason}`);
+    };
+
+    socket.on("connect", handleConnect);
+    socket.on("connect_error", handleConnectError);
+    socket.on("disconnect", handleDisconnect);
+
+    // Lắng nghe log từ Bot
+    socket.on("bot-log", (msg) => {
+      setLogs((prev) => [...prev, msg]);
+      setIsBotRunning(true);
+    });
+
+    // Khi Bot hoàn thành
+    socket.on("pipeline-finished", (newReport) => {
+      console.log("%c📥 Nhận pipeline-finished từ server", "color:#D4AF37");
+
+      setReports((prev) => [newReport, ...prev]);
+      setIsBotRunning(false);
+
+      setLogs((prev) => [
+        ...prev,
+        "✅ HỆ THỐNG HOÀN TẤT: Dữ liệu đã được cập nhật trên Dashboard.",
+      ]);
+
+      // Tự động reload full data để lấy chi tiết báo cáo mới
+      fetchData();
+
+      alert("🎉 Bot đã hoàn thành báo cáo mới!");
+    });
+
+    // Cleanup
+    return () => {
+      socket.off("connect", handleConnect);
+      socket.off("connect_error", handleConnectError);
+      socket.off("disconnect", handleDisconnect);
+      socket.off("bot-log");
+      socket.off("pipeline-finished");
+    };
+  }, []); // Không phụ thuộc vào fetchData để tránh loop
+
+  // ─── Load data ban đầu ─────────────────────────────────────────────────────
   useEffect(() => {
     if (isAuth) fetchData();
   }, [isAuth]);
@@ -360,6 +482,7 @@ export default function App() {
       }
     } catch (err) {
       setError("Không thể kết nối đến máy chủ API Database.");
+      console.error(err);
     } finally {
       setLoading(false);
     }
@@ -383,25 +506,21 @@ export default function App() {
     }
   };
 
-  // Control Panel Handlers
+  // ─── Handlers ──────────────────────────────────────────────────────────────
   const handleTriggerBot = async () => {
-    if (
-      !window.confirm(
-        "Bạn có chắc muốn kích hoạt Bot quét dữ liệu ngay bây giờ? Quá trình này có thể mất vài phút.",
-      )
-    )
-      return;
+    if (!window.confirm("Bạn có chắc muốn kích hoạt Bot ngay bây giờ?")) return;
 
     setTriggerLoading(true);
+    setLogs((prev) => [...prev, "🚀 Khởi tạo lệnh kích hoạt từ Client..."]);
+    setIsBotRunning(true);
+
     try {
       await triggerBotManual();
-      alert(
-        "Bot đã được kích hoạt chạy ngầm. Vui lòng tải lại trang sau vài phút để xem dữ liệu mới.",
-      );
-      // Tự động refresh data sau khi trigger
-      setTimeout(fetchData, 8000);
+      // Không alert vì sẽ nhận socket pipeline-finished
     } catch (error) {
-      alert("Có lỗi xảy ra khi gọi Bot. Vui lòng kiểm tra backend.");
+      setLogs((prev) => [...prev, `❌ Lỗi kích hoạt: ${error.message}`]);
+      setIsBotRunning(false);
+      alert("Có lỗi xảy ra khi gọi Bot.");
     } finally {
       setTriggerLoading(false);
     }
@@ -536,9 +655,10 @@ export default function App() {
           </div>
         )}
 
-        {/* TAB: ĐIỀU KHIỂN HỆ THỐNG */}
+        {/* TAB: ĐIỀU KHIỂN HỆ THỐNG (đã tích hợp TerminalConsole) */}
         {activeTab === "dieu-khien" && (
-          <div className="max-w-3xl mx-auto space-y-6">
+          <div className="max-w-5xl mx-auto space-y-6">
+            {/* Control Panel */}
             <div className="bg-[#111] border border-white/10 p-6 relative overflow-hidden">
               <div className="absolute right-0 top-0 opacity-5 pointer-events-none">
                 <Settings size={150} />
@@ -558,15 +678,17 @@ export default function App() {
                   </p>
                   <button
                     onClick={handleTriggerBot}
-                    disabled={triggerLoading}
+                    disabled={triggerLoading || isBotRunning}
                     className="w-full bg-[#D4AF37] hover:bg-[#C5A028] text-black font-bold uppercase tracking-widest text-xs py-3 flex justify-center items-center gap-2 disabled:opacity-50 transition-colors"
                   >
-                    {triggerLoading ? (
+                    {triggerLoading || isBotRunning ? (
                       <RefreshCw size={14} className="animate-spin" />
                     ) : (
                       <Play size={14} fill="currentColor" />
                     )}
-                    {triggerLoading ? "Đang chạy Bot..." : "Khởi chạy Bot ngay"}
+                    {triggerLoading || isBotRunning
+                      ? "Đang chạy Bot..."
+                      : "Khởi chạy Bot ngay"}
                   </button>
                 </div>
 
@@ -601,6 +723,18 @@ export default function App() {
                 </div>
               </div>
             </div>
+
+            {/* Terminal Console (tích hợp trực tiếp từ code thứ 2) */}
+            <div className="bg-[#111] border border-white/10 p-6">
+              <h2 className="text-sm text-[#D4AF37] font-bold uppercase tracking-widest mb-4 flex items-center gap-2">
+                <Activity size={16} /> Live Terminal Log
+              </h2>
+              <TerminalConsole
+                logs={logs}
+                isRunning={isBotRunning}
+                selectedReport={selectedReport}
+              />
+            </div>
           </div>
         )}
 
@@ -609,7 +743,10 @@ export default function App() {
           activeTab !== "dieu-khien" &&
           activeTab !== "lich-su" && (
             <div className="bg-[#111] border border-dashed border-white/20 p-12 text-center rounded">
-              <DatabaseEmptyIcon />
+              <ShieldAlert
+                size={48}
+                className="text-gray-600 mb-4 opacity-50 mx-auto"
+              />
               <h2 className="text-white font-bold tracking-widest uppercase mb-3">
                 Chưa có dữ liệu phân tích
               </h2>
@@ -865,9 +1002,4 @@ export default function App() {
       </main>
     </div>
   );
-}
-
-// Empty Icon
-function DatabaseEmptyIcon() {
-  return <ShieldAlert size={48} className="text-gray-600 mb-4 opacity-50" />;
 }
