@@ -1,33 +1,51 @@
 import axios from "axios";
 
-const API_URL = import.meta.env.VITE_API_URL || "http://localhost:10000/api";
+// Base URL không nên có /api ở cuối
+const API_BASE_URL = import.meta.env.VITE_API_URL || "http://localhost:10000";
+
+const api = axios.create({
+  baseURL: API_BASE_URL,
+  timeout: 30000, // Tăng timeout vì bot có thể chạy lâu
+});
+
+// Thêm interceptor để debug dễ hơn (tùy chọn)
+api.interceptors.request.use((config) => {
+  console.log(`🌐 API Request: ${config.method.toUpperCase()} ${config.url}`);
+  return config;
+});
+
+api.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    console.error("❌ API Error:", error.response?.data || error.message);
+    return Promise.reject(error);
+  },
+);
+
+// === EXPORT CÁC HÀM ===
 export const getReports = async () => {
-  const response = await axios.get(`${API_URL}/reports`);
+  const response = await api.get("/api/reports");
   return response.data;
 };
 
 export const getReportDetail = async (id) => {
-  const response = await axios.get(`${API_URL}/reports/${id}`);
+  const response = await api.get(`/api/reports/${id}`);
   return response.data;
 };
 
-// --- CÁC API MỚI CHO HỆ THỐNG ĐIỀU KHIỂN ---
-
-// Đăng nhập giả định (Bạn có thể thay bằng JWT auth thật sau này)
 export const loginUser = async (credentials) => {
-  // Thay đổi logic gọi API auth thật của bạn ở đây
-  // Tạm thời mock trả về true nếu có nhập
-  return new Promise((resolve) => setTimeout(() => resolve(true), 1000));
+  // Hiện tại bạn đang mock, sau này có thể thay bằng API thật
+  return new Promise((resolve) => setTimeout(() => resolve(true), 800));
 };
 
-// Kích hoạt bot chạy thủ công ngay lập tức
 export const triggerBotManual = async () => {
-  const response = await axios.post(`${API_URL}/bot/trigger`);
+  const response = await api.post("/api/bot/trigger");
   return response.data;
 };
 
-// Cập nhật cài đặt hẹn giờ cho bot
 export const updateBotSchedule = async (scheduleData) => {
-  const response = await axios.post(`${API_URL}/bot/schedule`, scheduleData);
+  const response = await api.post("/api/bot/schedule", scheduleData);
   return response.data;
 };
+
+export default api;
