@@ -1,7 +1,14 @@
 import axios from "axios";
 
-// Base URL - KHÔNG thêm /api ở đây
-const API_BASE_URL = import.meta.env.VITE_API_URL || "http://localhost:10000";
+/**
+ * Gốc backend (không có /api). Nếu VITE_API_URL kết thúc bằng /api thì bỏ để tránh /api/api/...
+ */
+export function getApiBaseUrl() {
+  const raw = import.meta.env.VITE_API_URL || "http://localhost:10000";
+  return String(raw).trim().replace(/\/+$/, "").replace(/\/api$/i, "");
+}
+
+const API_BASE_URL = getApiBaseUrl();
 
 const api = axios.create({
   baseURL: API_BASE_URL,

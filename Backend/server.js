@@ -1,23 +1,22 @@
 /**
- * server.js — FinSight AI Server (MongoDB + Basic Auth + Socket.io + Serve Frontend)
+ * server.js — FinSight AI Server (MongoDB + Basic Auth + Serve Frontend)
  * Chạy: node server.js
  */
-const { sendTelegramNotification } = require("./utils/telegram");
 
 require("dotenv").config();
+const http = require("http");
 const express = require("express");
 const cors = require("cors");
 const mongoose = require("mongoose");
 const auth = require("basic-auth");
 const path = require("path");
+const { Server } = require("socket.io");
 
 const Report = require("./models/Report");
 const { analyzeMarketWithAI } = require("./ai-engine");
 const { printReport } = require("./reporter");
 const { fetchNewsWithFallback } = require("./search-service");
-
-const http = require("http");
-const { Server } = require("socket.io");
+const { sendTelegramNotification } = require("./utils/telegram");
 
 // ─── Cấu hình ─────────────────────────────────────────────────────────────────
 const PORT = process.env.PORT || 10000;
@@ -26,10 +25,18 @@ const MONGO_URI =
 
 const INTERVAL_MS = process.env.INTERVAL_HOURS
   ? parseInt(process.env.INTERVAL_HOURS) * 3600000
-  : 72 * 3600000; // Mặc định 72 giờ
+  : 72 * 3600000; // Mặc định 72 giờ (3 ngày)
 
 const ADMIN_USER = process.env.ADMIN_USER || "bao_admin";
 const ADMIN_PASS = process.env.ADMIN_PASS || "finsight2026";
+
+const SEARCH_QUERIES = [
+  "thị trường tài chính Việt Nam 2026 cơ hội đầu tư",
+  "khởi nghiệp startup Việt Nam dòng tiền 2026",
+  "kinh tế vĩ mô Việt Nam chính sách tiền tệ 2026",
+  "xu hướng tiêu dùng Việt Nam 2026 ngành tăng trưởng",
+  "bất động sản chứng khoán vàng Việt Nam 2026",
+];
 
 // ─── Trạng thái pipeline ──────────────────────────────────────────────────────
 const pipelineState = {
@@ -40,135 +47,32 @@ const pipelineState = {
   nextRun: new Date(Date.now() + INTERVAL_MS).toISOString(),
 };
 
-// ─── Kết nối MongoDB ─────────────────────────────────────────────────────────
+/** Gán sau khi khởi tạo Socket.IO (dùng emit từ runPipeline) */
+let ioRef = null;
+
+// ══════════════════════════════════════════════════════════════════════════════
+//  KẾT NỐI MONGODB — GIỮ NGUYÊN CÁCH CŨ CỦA BẠN
+// ══════════════════════════════════════════════════════════════════════════════
 async function connectDB() {
   try {
-    await mongoose.connect(MONGO_URI, { serverSelectionTimeoutMS: 10000 });
+    await mongoose.connect(MONGO_URI, {
+      serverSelectionTimeoutMS: 20000,
+      socketTimeoutMS: 45000,
+      maxPoolSize: 10,
+    });
     console.log("🍃 MongoDB Connected: FinSight Database");
   } catch (err) {
     console.error("🔥 Không thể kết nối MongoDB:", err.message);
+    console.error(
+      "   👉 Kiểm tra MONGO_URI (Atlas: IP 0.0.0.0/0, user/pass đúng, chuỗi mongodb+srv://...).",
+    );
     process.exit(1);
   }
 }
 
-// ─── PIPELINE (ĐÃ TÍCH HỢP SOCKET.IO) ───────────────────────────────────────
-async function runPipeline(io) {
-  if (pipelineState.isRunning) return;
-
-  pipelineState.isRunning = true;
-  pipelineState.lastRun = new Date().toISOString();
-  pipelineState.lastError = null;
-
-  // Helper gửi log realtime về Frontend
-  const emitLog = (msg) => {
-    console.log(msg);
-    io.emit("bot-log", msg);
-  };
-
-  emitLog("\n==========================================");
-  emitLog("🤖  FINSIGHT AI — DAILY MARKET REPORT");
-  emitLog(`📅  ${new Date().toLocaleString("vi-VN")}`);
-  emitLog("==========================================\n");
-
-  try {
-    emitLog("🔍 Đang quét thị trường tài chính & xã hội...");
-    const refinedNews = await collectMarketData();
-    emitLog(`✅ Thu thập ${refinedNews.length} bài báo unique.`);
-
-    emitLog("🧠 AI đang phân tích sâu...");
-    const insights = await analyzeMarketWithAI(refinedNews);
-    if (!insights) throw new Error("AI không trả về kết quả hợp lệ.");
-
-    printReport(insights);
-
-    emitLog("💾 Đang lưu báo cáo vào database...");
-    const report = await Report.create({
-      timestamp: new Date(),
-      insights,
-      rawArticles: refinedNews,
-    });
-
-    pipelineState.lastSuccess = new Date().toISOString();
-    pipelineState.nextRun = new Date(Date.now() + INTERVAL_MS).toISOString();
-
-    emitLog(`💾 Đã lưu báo cáo mới → ID: ${report._id}`);
-    // ── GỬI THÔNG BÁO TELEGRAM ĐẦY ĐỦ ─────────────────────────────────
-    await sendTelegramNotification(report);
-
-    emitLog("📤 Đã gửi báo cáo đầy đủ qua Telegram cho Admin.");
-    emitLog(
-      `⏰ Lần chạy tiếp theo: ${new Date(pipelineState.nextRun).toLocaleString("vi-VN")}`,
-    );
-
-    // === QUAN TRỌNG: Cập nhật realtime cho Frontend ===
-    io.emit("pipeline-finished", {
-      id: report._id,
-      timestamp: report.timestamp,
-      sentiment:
-        report.insights?.system_thinking?.market_sentiment_macro || "N/A",
-      topTrends: report.insights?.alpha_trends?.slice(0, 2) || [],
-    });
-
-    emitLog("✨ Hoàn tất! Dashboard đã được cập nhật.");
-  } catch (err) {
-    pipelineState.lastError = err.message;
-    emitLog("❌ LỖI PIPELINE: " + err.message);
-  } finally {
-    pipelineState.isRunning = false;
-  }
-}
-
-// ─── Collect data (giữ nguyên) ───────────────────────────────────────────────
-function extractDomain(url = "") {
-  try {
-    return new URL(url).hostname.replace("www.", "");
-  } catch {
-    return url || "Unknown";
-  }
-}
-
-async function collectMarketData() {
-  console.log("🔍 Đang quét thị trường tài chính & xã hội...\n");
-  const allArticles = [];
-  const seenLinks = new Set();
-
-  const SEARCH_QUERIES = [
-    "thị trường tài chính Việt Nam 2026 cơ hội đầu tư",
-    "khởi nghiệp startup Việt Nam dòng tiền 2026",
-    "kinh tế vĩ mô Việt Nam chính sách tiền tệ 2026",
-    "xu hướng tiêu dùng Việt Nam 2026 ngành tăng trưởng",
-    "bất động sản chứng khoán vàng Việt Nam 2026",
-  ];
-
-  for (const query of SEARCH_QUERIES) {
-    console.log(`   🔎 Query: "${query}"`);
-    try {
-      const items = await fetchNewsWithFallback(query);
-      for (const item of items) {
-        if (!seenLinks.has(item.source)) {
-          seenLinks.add(item.source);
-          allArticles.push(item);
-        }
-      }
-    } catch (err) {
-      console.error(`   ❌ Query thất bại: ${err.message}`);
-    }
-  }
-
-  if (allArticles.length === 0) throw new Error("Không thu thập được dữ liệu.");
-
-  return allArticles.slice(0, 50).map((item, i) => ({
-    id: i + 1,
-    title: item.title?.trim() || "Không có tiêu đề",
-    link: item.source,
-    snippet: item.snippet?.trim() || "Không có mô tả",
-    source: extractDomain(item.source),
-    date: item.date || null,
-    thumbnail: item.thumbnail || null,
-  }));
-}
-
-// ─── Middleware Auth ─────────────────────────────────────────────────────────
+// ══════════════════════════════════════════════════════════════════════════════
+//  MIDDLEWARE BẢO MẬT — Basic Auth
+// ══════════════════════════════════════════════════════════════════════════════
 const authMiddleware = (req, res, next) => {
   const user = auth(req);
   if (!user || user.name !== ADMIN_USER || user.pass !== ADMIN_PASS) {
@@ -178,32 +82,44 @@ const authMiddleware = (req, res, next) => {
   next();
 };
 
-// ─── EXPRESS + SOCKET.IO ─────────────────────────────────────────────────────
+// ══════════════════════════════════════════════════════════════════════════════
+//  EXPRESS APP
+// ══════════════════════════════════════════════════════════════════════════════
 const app = express();
-const server = http.createServer(app);
-const io = new Server(server, { cors: { origin: "*" } });
 
-// Gắn io vào app để route có thể lấy được
-app.set("socketio", io);
+const extraOrigins = (process.env.CORS_ORIGINS || "")
+  .split(",")
+  .map((s) => s.trim())
+  .filter(Boolean);
 
+if (process.env.RENDER_EXTERNAL_URL) {
+  const u = process.env.RENDER_EXTERNAL_URL.replace(/\/$/, "");
+  if (!extraOrigins.includes(u)) extraOrigins.push(u);
+}
+
+// CORS: dev + thêm domain production qua CORS_ORIGINS (vd: https://xxx.onrender.com)
 app.use(
   cors({
     origin: [
       "http://localhost:5173",
       "http://localhost:3000",
       "http://localhost:5174",
+      ...extraOrigins,
     ],
     credentials: true,
   }),
 );
+
 app.use(express.json());
+
+// Phục vụ build của React Frontend (quan trọng khi deploy)
 app.use(express.static(path.join(__dirname, "../frontend/dist")));
 
-// Public
+// Public route
 app.get("/ping", (req, res) => res.send("pong"));
 
-// Protected API
-app.get("/api/reports", async (_req, res) => {
+// ── Protected API Routes ──
+app.get("/api/reports" , async (_req, res) => {
   try {
     const reports = await Report.find()
       .select(
@@ -226,20 +142,20 @@ app.get("/api/reports", async (_req, res) => {
   }
 });
 
-app.get("/api/reports/:id", async (req, res) => {
+app.get("/api/reports/:id",   async (req, res) => {
   try {
     const report = await Report.findById(req.params.id).lean();
     if (!report)
       return res.status(404).json({ error: "Báo cáo không tồn tại" });
     res.json(report);
   } catch (err) {
-    res
-      .status(err.name === "CastError" ? 400 : 500)
-      .json({ error: "Lỗi server" });
+    if (err.name === "CastError")
+      return res.status(400).json({ error: "ID không hợp lệ" });
+    res.status(500).json({ error: "Lỗi server" });
   }
 });
 
-app.get("/api/status", async (_req, res) => {
+app.get("/api/status",  async (_req, res) => {
   try {
     const count = await Report.countDocuments();
     res.json({
@@ -248,63 +164,186 @@ app.get("/api/status", async (_req, res) => {
       reportsCount: count,
     });
   } catch (err) {
-    res.status(500).json({ error: "Lỗi lấy trạng thái" });
+    res.status(500).json({ error: "Lỗi lấy trạng thái pipeline" });
   }
 });
 
-// Trigger Bot
-app.post("/api/bot/trigger", (req, res) => {
+app.post("/api/bot/trigger",  (req, res) => {
   if (pipelineState.isRunning) {
     return res
       .status(409)
       .json({ message: "Pipeline đang chạy, vui lòng đợi." });
   }
-  res.json({ message: "Pipeline đã được kích hoạt thành công." });
-  runPipeline(req.app.get("socketio")); // ← Truyền io vào
+  res.json({
+    message: "Pipeline đã được kích hoạt thành công. Theo dõi tại /api/status",
+  });
+  runPipeline(); // Chạy nền
 });
 
-// Schedule (frontend gửi runTime, backend chỉ log hiện tại)
 app.post("/api/bot/schedule", (req, res) => {
-  const { runTime } = req.body;
-  console.log("📅 Cập nhật lịch chạy mới:", runTime);
   res.json({
-    success: true,
-    message: `Đã lưu lịch chạy lúc ${runTime} mỗi ngày.`,
+    ok: true,
+    message:
+      "Đã nhận cấu hình lịch. Chu kỳ thực tế vẫn theo INTERVAL_HOURS trên server.",
   });
 });
 
-// Serve React
+// ── Catch-all route cho React Router (Phải đặt sau tất cả route API)
 app.get(/^\/(?!api).*/, (req, res) => {
   res.sendFile(path.join(__dirname, "../frontend/dist", "index.html"));
 });
 
-// ─── Graceful Shutdown ───────────────────────────────────────────────────────
+const httpServer = http.createServer(app);
+const socketCorsOrigins = [
+  "http://localhost:5173",
+  "http://localhost:3000",
+  "http://localhost:5174",
+  ...extraOrigins,
+];
+ioRef = new Server(httpServer, {
+  cors: { origin: socketCorsOrigins, credentials: true },
+});
+ioRef.on("connection", (socket) => {
+  console.log("🔌 Socket.io client:", socket.id);
+});
+
+// ══════════════════════════════════════════════════════════════════════════════
+//  PIPELINE
+// ══════════════════════════════════════════════════════════════════════════════
+function extractDomain(url = "") {
+  try {
+    return new URL(url).hostname.replace("www.", "");
+  } catch {
+    return url || "Unknown";
+  }
+}
+
+async function collectMarketData() {
+  console.log("🔍 Đang quét thị trường tài chính & xã hội...\n");
+  const allArticles = [];
+  const seenLinks = new Set();
+
+  for (const query of SEARCH_QUERIES) {
+    console.log(`   🔎 Query: "${query}"`);
+    try {
+      const items = await fetchNewsWithFallback(query);
+      for (const item of items) {
+        if (!seenLinks.has(item.source)) {
+          seenLinks.add(item.source);
+          allArticles.push(item);
+        }
+      }
+    } catch (err) {
+      console.error(`   ❌ Query thất bại: ${err.message}`);
+    }
+  }
+
+  if (allArticles.length === 0) {
+    throw new Error("Không thu thập được dữ liệu từ bất kỳ Search API nào.");
+  }
+
+  console.log(`✅ Tổng cộng: ${allArticles.length} bài báo (unique)\n`);
+
+  return allArticles.slice(0, 50).map((item, i) => ({
+    id: i + 1,
+    title: item.title?.trim() || "Không có tiêu đề",
+    link: item.source,
+    snippet: item.snippet?.trim() || "Không có mô tả",
+    source: extractDomain(item.source),
+    date: item.date || null,
+    thumbnail: item.thumbnail || null, // Giữ thumbnail nếu có
+  }));
+}
+
+async function runPipeline() {
+  if (pipelineState.isRunning) {
+    console.log("⏳ Pipeline đang chạy, bỏ qua lần này.");
+    return;
+  }
+
+  pipelineState.isRunning = true;
+  pipelineState.lastRun = new Date().toISOString();
+  pipelineState.lastError = null;
+
+  ioRef?.emit("bot-log", "🤖 Pipeline bắt đầu: thu thập tin & phân tích...");
+
+  console.log("\n==========================================");
+  console.log("🤖  FINSIGHT AI — DAILY MARKET REPORT");
+  console.log(`📅  ${new Date().toLocaleString("vi-VN")}`);
+  console.log("==========================================\n");
+
+  try {
+    const refinedNews = await collectMarketData();
+    const insights = await analyzeMarketWithAI(refinedNews);
+    if (!insights) throw new Error("AI không trả về kết quả hợp lệ.");
+
+    printReport(insights);
+
+    const report = await Report.create({
+      timestamp: new Date(),
+      insights,
+      rawArticles: refinedNews,
+    });
+
+    await sendTelegramNotification(report);
+
+    ioRef?.emit("pipeline-finished", {
+      id: report._id,
+      timestamp: report.timestamp,
+      sentiment:
+        report.insights?.system_thinking?.market_sentiment_macro || "N/A",
+      topTrends: report.insights?.alpha_trends?.slice(0, 2) || [],
+    });
+
+    pipelineState.lastSuccess = new Date().toISOString();
+    pipelineState.nextRun = new Date(Date.now() + INTERVAL_MS).toISOString();
+
+    console.log(`💾 Đã lưu báo cáo mới vào DB → ID: ${report._id}`);
+    console.log(
+      `⏰ Lần chạy tiếp theo: ${new Date(pipelineState.nextRun).toLocaleString("vi-VN")}\n`,
+    );
+  } catch (err) {
+    pipelineState.lastError = err.message;
+    console.error("🔥 LỖI PIPELINE:", err.message);
+  } finally {
+    pipelineState.isRunning = false;
+  }
+}
+
+// ══════════════════════════════════════════════════════════════════════════════
+//  GRACEFUL SHUTDOWN
+// ══════════════════════════════════════════════════════════════════════════════
 async function shutdown(signal) {
-  console.log(`\n🛑 Nhận ${signal} — Đang đóng...`);
+  console.log(`\n🛑 Nhận ${signal} — Đang đóng kết nối...`);
   await mongoose.connection.close();
   console.log("🍃 MongoDB đã ngắt kết nối an toàn.");
   process.exit(0);
 }
+
 process.on("SIGINT", () => shutdown("SIGINT"));
 process.on("SIGTERM", () => shutdown("SIGTERM"));
 
-// ─── Khởi động Server ────────────────────────────────────────────────────────
+// ══════════════════════════════════════════════════════════════════════════════
+//  KHỞI ĐỘNG SERVER
+// ══════════════════════════════════════════════════════════════════════════════
 (async () => {
   await connectDB();
 
-  server.listen(PORT, () => {
+  httpServer.listen(PORT, () => {
     console.log("==========================================");
-    console.log("🚀 FINSIGHT AI SERVER — KHỞI ĐỘNG");
-    console.log(`🌐 API: http://localhost:${PORT}`);
-    console.log(`🔁 Chu kỳ tự động: ${INTERVAL_MS / 3600000} giờ`);
+    console.log("🚀  FINSIGHT AI SERVER — KHỞI ĐỘNG");
+    console.log(`🌐  API: http://localhost:${PORT}`);
+    console.log(`🔁  Chu kỳ tự động: ${INTERVAL_MS / 3600000} giờ`);
     console.log("==========================================\n");
   });
 
-  // Auto run pipeline
-  const runWithIO = () => runPipeline(io);
-  setInterval(runWithIO, INTERVAL_MS);
+  // Không chạy pipeline ngay khi khởi động
+  setInterval(runPipeline, INTERVAL_MS);
 
   console.log(
     `⏰ Pipeline sẽ tự động chạy sau mỗi ${INTERVAL_MS / 3600000} giờ.`,
+  );
+  console.log(
+    `   Lần chạy đầu tiên có thể kích hoạt thủ công qua POST /api/run`,
   );
 })();

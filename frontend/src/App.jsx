@@ -1,10 +1,11 @@
-import React, { useEffect, useState, useRef } from "react";
+import React, { useEffect, useState, useRef, useMemo } from "react";
 import {
   getReports,
   getReportDetail,
   loginUser,
   triggerBotManual,
   updateBotSchedule,
+  getApiBaseUrl,
 } from "./services/api";
 import { io } from "socket.io-client";
 import {
@@ -32,7 +33,6 @@ import {
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 const ensureArray = (v) => (Array.isArray(v) ? v : []);
-const socket = io("https://report-ai-automatic.onrender.com"); // Production backend (tích hợp từ code thứ 2)
 
 const RATING_CONFIG = {
   Act: {
@@ -382,22 +382,21 @@ export default function App() {
   const [triggerLoading, setTriggerLoading] = useState(false);
   const [scheduleTime, setScheduleTime] = useState("06:00");
   const [saveScheduleLoading, setSaveScheduleLoading] = useState(false);
-  // ─── Socket Configuration (TỰ ĐỘNG local / production) ─────────────────────
-  const SOCKET_URL =
-    window.location.hostname === "localhost" ||
-    window.location.hostname === "127.0.0.1"
-      ? "http://localhost:10000" // ← Backend local của bạn (port 10000)
-      : "https://report-ai-automatic.onrender.com";
-
+  // ─── Socket — cùng gốc API (VITE_API_URL, getApiBaseUrl) ─────────────────────
+  const SOCKET_URL = getApiBaseUrl();
   console.log(`🔌 Connecting to Socket.IO: ${SOCKET_URL}`);
 
-  const socket = io(SOCKET_URL, {
-    reconnection: true,
-    reconnectionAttempts: 10,
-    reconnectionDelay: 1000,
-    timeout: 15000,
-    transports: ["websocket", "polling"], // Thêm polling để ổn định hơn khi local
-  });
+  const socket = useMemo(
+    () =>
+      io(SOCKET_URL, {
+        reconnection: true,
+        reconnectionAttempts: 10,
+        reconnectionDelay: 1000,
+        timeout: 15000,
+        transports: ["websocket", "polling"],
+      }),
+    [SOCKET_URL],
+  );
   // ─── Socket & Real-time (đã merge logic từ cả 2 code) ─────────────────────
   // ─── Socket & Real-time ───────────────────────────────────────────────────
   useEffect(() => {

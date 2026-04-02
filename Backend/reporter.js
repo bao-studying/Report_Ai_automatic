@@ -107,6 +107,106 @@ function printReport(insights) {
   console.log("\n" + c("cyan", divider("═")) + "\n");
 }
 
+/** Escape nội dung động cho Telegram HTML */
+function escapeHtml(text) {
+  if (text == null) return "";
+  return String(text)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;");
+}
+
+/**
+ * Cùng cấu trúc với printReport — dùng gửi Telegram (HTML an toàn).
+ */
+function formatReportTelegramHtml(insights) {
+  const { system_thinking, alpha_trends, cashflow_blueprints, news_x_ray } =
+    insights || {};
+
+  const st = system_thinking || {};
+  const hidden = st.hidden_signals || [];
+  const trends = alpha_trends || [];
+  const blueprints = cashflow_blueprints || [];
+  const news = news_x_ray || [];
+
+  const lines = [];
+
+  lines.push("╔" + divider("═") + "╗");
+  lines.push("║       📊 FINSIGHT AI — BÁO CÁO DÒNG TIỀN        ║");
+  lines.push("╚" + divider("═") + "╝");
+  lines.push("");
+
+  lines.push("<b>▸ TÂM LÝ VĨ MÔ</b>");
+  lines.push(divider());
+  const sentimentEmoji = getSentimentEmoji(st.market_sentiment_macro);
+  lines.push(
+    `  ${sentimentEmoji}  <b>${escapeHtml(st.market_sentiment_macro || "N/A")}</b>`,
+  );
+  lines.push("");
+
+  lines.push("<b>▸ TÍN HIỆU NGẦM</b>");
+  hidden.forEach((signal, i) => {
+    lines.push(`  [${i + 1}] ${escapeHtml(signal)}`);
+  });
+
+  lines.push("");
+  lines.push(divider());
+  lines.push("<b>🔥 TOP ALPHA TRENDS</b>");
+  lines.push(divider());
+  trends.forEach((trend, i) => {
+    lines.push(`  ${i + 1}. ${escapeHtml(trend)}`);
+  });
+
+  lines.push("");
+  lines.push(divider());
+  lines.push("<b>💡 TOP 3 CƠ HỘI DÒNG TIỀN (CASHFLOW BLUEPRINTS)</b>");
+  lines.push(divider());
+
+  blueprints.forEach((bp, i) => {
+    const raw = Number(bp.execution_difficulty);
+    const difficulty = Math.min(
+      10,
+      Math.max(0, Number.isFinite(raw) ? raw : 0),
+    );
+    const diffBar = "█".repeat(difficulty) + "░".repeat(10 - difficulty);
+
+    lines.push("");
+    lines.push(`  <b>CƠ HỘI #${i + 1}</b>`);
+    lines.push(`  ▸ Khoảng trống:  ${escapeHtml(bp.market_gap)}`);
+    lines.push(`  ▸ Giải pháp MVP: ${escapeHtml(bp.lean_mvp_solution)}`);
+    lines.push(`  ▸ Kiếm tiền:     ${escapeHtml(bp.monetization_engine)}`);
+    lines.push(`  ▸ Khách hàng:    ${escapeHtml(bp.target_avatar)}`);
+    lines.push(`  ▸ Hào kinh tế:   ${escapeHtml(bp.moat)}`);
+    lines.push(`  ▸ Độ khó:        ${escapeHtml(diffBar)} ${difficulty}/10`);
+  });
+
+  lines.push("");
+  lines.push(divider());
+  lines.push("<b>🔬 NEWS X-RAY — PHÂN TÍCH TIN TỨC QUAN TRỌNG</b>");
+  lines.push(divider());
+
+  news.forEach((item, i) => {
+    const ratingIcon =
+      { Act: "🟢", Watch: "🟡", Ignore: "⚪" }[item.action_rating] || "⚪";
+    const tags = (item.tags || [])
+      .map((t) => `#${escapeHtml(t)}`)
+      .join(" ");
+
+    lines.push("");
+    lines.push(`  [${i + 1}] <b>${escapeHtml(item.news_summary)}</b>`);
+    lines.push(`       Tags: ${tags}`);
+    lines.push(
+      `       Hành động: ${ratingIcon} ${escapeHtml(item.action_rating)}`,
+    );
+  });
+
+  lines.push("");
+  lines.push(divider("═"));
+  lines.push("");
+
+  return lines.join("\n");
+}
+
 function getSentimentEmoji(sentiment = "") {
   const s = sentiment.toLowerCase();
   if (s.includes("tích cực") || s.includes("hưng phấn")) return "🟢";
@@ -116,4 +216,4 @@ function getSentimentEmoji(sentiment = "") {
   return "⚪";
 }
 
-module.exports = { printReport };
+module.exports = { printReport, formatReportTelegramHtml, getSentimentEmoji };

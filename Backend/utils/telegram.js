@@ -1,85 +1,97 @@
 // backend/utils/telegram.js
 const axios = require("axios");
+const { formatReportTelegramHtml } = require("../reporter");
 
 const BOT_TOKEN = process.env.TELEGRAM_BOT_TOKEN;
 const CHAT_ID = process.env.TELEGRAM_CHAT_ID;
 const DASHBOARD_URL = process.env.DASHBOARD_URL || "http://localhost:5173";
 
-const sendTelegramNotification = async (report) => {
+const TELEGRAM_MAX = 4096;
+const CHUNK_SAFE = 3800;
+
+function chunkMessage(text) {
+  if (text.length <= TELEGRAM_MAX) return [text];
+  const lines = text.split("\n");
+  const chunks = [];
+  let cur = [];
+  let len = 0;
+  for (const line of lines) {
+    const lineLen = line.length + 1;
+    if (len + lineLen > CHUNK_SAFE && cur.length > 0) {
+      chunks.push(cur.join("\n"));
+      cur = [];
+      len = 0;
+    }
+    cur.push(line);
+    len += lineLen;
+  }
+  if (cur.length) chunks.push(cur.join("\n"));
+  return chunks.flatMap((c) =>
+    c.length > TELEGRAM_MAX ? [c.slice(0, TELEGRAM_MAX)] : [c],
+  );
+}
+
+async function sendTelegramNotification(report) {
   if (!BOT_TOKEN || !CHAT_ID) {
     console.warn("⚠️ Telegram config chưa được thiết lập trong .env");
     return;
   }
 
-  const insights = report.insights || {};
-  const system = insights.system_thinking || {};
-  const blueprints = insights.cashflow_blueprints || [];
-  const trends = insights.alpha_trends || [];
-  const news = insights.news_x_ray || [];
+  const insights = report.insights;
+  if (!insights) {
+    console.warn("⚠️ Báo cáo không có insights — bỏ qua Telegram");
+    return;
+  }
 
-  const sentimentEmoji = getSentimentEmoji(system.market_sentiment_macro);
+  const header = [
+    `📅 <b>Thời gian:</b> ${escapeHtml(
+      new Date(report.timestamp).toLocaleString("vi-VN"),
+    )}`,
+    "",
+  ].join("\n");
 
-  // Tạo nội dung báo cáo đầy đủ dạng HTML cho Telegram
-  let message = `
-<b>🚀 FINSIGHT AI — BÁO CÁO MỚI HOÀN THÀNH</b>
+  const body = formatReportTelegramHtml(insights);
+  const footer = DASHBOARD_URL
+    ? [
+        "",
+        "────────────────────────────",
+        `<a href="${escapeAttr(DASHBOARD_URL)}">👉 Mở Dashboard xem đầy đủ</a>`,
+      ].join("\n")
+    : "";
 
-📅 <b>Thời gian:</b> ${new Date(report.timestamp).toLocaleString("vi-VN")}
-${sentimentEmoji} <b>Tâm lý vĩ mô:</b> <b>${system.market_sentiment_macro || "N/A"}</b>
-
-<b>🔥 Top Alpha Trends:</b>
-${
-  trends
-    .slice(0, 5)
-    .map((t, i) => `• ${t}`)
-    .join("\n") || "Không có dữ liệu"
-}
-
-<b>💡 Top Cơ hội Dòng tiền:</b>
-${blueprints
-  .slice(0, 3)
-  .map(
-    (bp, i) => `
-• <b>Cơ hội #${i + 1}:</b> ${bp.lean_mvp_solution}
-   Kiếm tiền: ${bp.monetization_engine}
-   Độ khó: ${bp.execution_difficulty}/10`,
-  )
-  .join("\n")}
-
-<b>🔬 News X-Ray Highlights:</b>
-${
-  news
-    .slice(0, 3)
-    .map((n, i) => `• ${n.news_summary} (${n.action_rating})`)
-    .join("\n") || "Không có tin nổi bật"
-}
-
-────────────────────────────
-<a href="${DASHBOARD_URL}">👉 Mở Dashboard xem đầy đủ báo cáo</a>
-  `.trim();
+  const full = `${header}${body}${footer}`;
+  const parts = chunkMessage(full);
 
   try {
-    await axios.post(`https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`, {
-      chat_id: CHAT_ID,
-      text: message,
-      parse_mode: "HTML",
-      disable_web_page_preview: false,
-    });
-
-    console.log("📤 Đã gửi báo cáo đầy đủ qua Telegram");
+    for (let i = 0; i < parts.length; i++) {
+      const prefix =
+        parts.length > 1 ? `<i>(Phần ${i + 1}/${parts.length})</i>\n\n` : "";
+      await axios.post(`https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`, {
+        chat_id: CHAT_ID,
+        text: prefix + parts[i],
+        parse_mode: "HTML",
+        disable_web_page_preview: false,
+      });
+    }
+    console.log("📤 Đã gửi báo cáo qua Telegram");
   } catch (err) {
     console.error(
       "❌ Gửi Telegram thất bại:",
       err.response?.data || err.message,
     );
   }
-};
+}
 
-function getSentimentEmoji(sentiment = "") {
-  const s = sentiment.toLowerCase();
-  if (s.includes("tích cực") || s.includes("hưng phấn")) return "🟢";
-  if (s.includes("bi quan") || s.includes("tiêu cực")) return "🔴";
-  if (s.includes("thận trọng")) return "🟡";
-  return "⚪";
+function escapeHtml(text) {
+  if (text == null) return "";
+  return String(text)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;");
+}
+
+function escapeAttr(url) {
+  return String(url).replace(/&/g, "&amp;").replace(/"/g, "&quot;");
 }
 
 module.exports = { sendTelegramNotification };
