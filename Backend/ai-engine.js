@@ -4,37 +4,48 @@ const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
 
 const delay = (ms) => new Promise((res) => setTimeout(res, ms));
 
+// Danh sách các Model theo thứ tự ưu tiên (Waterfall Model)
+const FALLBACK_MODELS = [
+  "models/gemini-flash-latest", // Ưu tiên 1: Tốc độ cao, chi phí thấp
+  "models/gemini-1.5-flash", // Ưu tiên 2: Ổn định hơn, ít lỗi 503
+  "models/gemini-1.5-pro", // Ưu tiên 3: Mạnh nhất, dùng khi 2 model trên gặp vấn đề
+];
+
 /**
- * Trích xuất retryDelay (ms) từ message lỗi 429 của Gemini
+ * Trích xuất thời gian retry từ lỗi 429 của Gemini
  */
 function extractRetryDelay(error) {
   const match = error.message?.match(/retryDelay\":\"(\d+)s/);
   if (match) return parseInt(match[1]) * 1000;
+
   const match2 = error.message?.match(/retry in ([\d.]+)s/i);
   if (match2) return Math.ceil(parseFloat(match2[1])) * 1000;
-  return 60000; // fallback: 60s
+
+  return 60000; // fallback: 60 giây
 }
 
 /**
- * Phân tích tin tức thị trường bằng Gemini AI
- * @param {Array} newsData  - Mảng bài báo đã chuẩn hóa
- * @param {number} retryCount - Số lần đã retry (nội bộ, không truyền từ ngoài)
- * @returns {Object} - Kết quả JSON phân tích
+ * Phân tích tin tức thị trường bằng Gemini AI với cơ chế Fallback Models
+ * @param {Array} newsData - Mảng bài báo đã chuẩn hóa
+ * @param {number} modelIndex - Index của model đang dùng (mặc định 0)
+ * @param {number} retryCount - Số lần retry cho model hiện tại
+ * @returns {Object} - Kết quả JSON từ AI
  */
-async function analyzeMarketWithAI(newsData, retryCount = 0) {
+async function analyzeMarketWithAI(newsData, modelIndex = 0, retryCount = 0) {
   const MAX_RETRIES = 3;
+  const currentModelName = FALLBACK_MODELS[modelIndex];
 
   if (!process.env.GEMINI_API_KEY) {
     throw new Error("Thiếu GEMINI_API_KEY trong file .env");
   }
 
   console.log(
-    `🧠 Đang gửi ${newsData.length} bài báo vào Gemini để phân tích dòng tiền...`,
+    `🧠 [Model: ${currentModelName}] Đang gửi ${newsData.length} bài báo để phân tích dòng tiền... (Retry: ${retryCount})`,
   );
 
-  // ✅ Khai báo model DUY NHẤT ở đây, không khai báo thừa bên ngoài hàm
+  // Khởi tạo model hiện tại
   const model = genAI.getGenerativeModel({
-    model: "models/gemini-flash-latest",
+    model: currentModelName,
     generationConfig: {
       responseMimeType: "application/json",
       temperature: 0.4,
@@ -61,7 +72,7 @@ NHIỆM VỤ:
 1. Lọc bỏ "tin nhiễu" (noise) PR/cảm xúc. Chỉ tập trung vào "tín hiệu" (signal) liên quan đến dòng tiền, chính sách, hành vi người dùng, đứt gãy chuỗi cung ứng.
 2. Thiết kế mô hình kinh doanh có thể tạo ra dòng tiền ngay lập tức (Day-1 Cashflow).
 3. TOÀN BỘ nội dung text trong JSON (market_gap, lean_mvp_solution, monetization_engine, target_avatar, moat, market_sentiment_macro, hidden_signals, alpha_trends, news_summary, tags) PHẢI ĐƯỢC VIẾT BẰNG TIẾNG VIỆT. Nếu tiêu đề/snippet gốc là tiếng Anh, hãy dịch sang tiếng Việt trước khi điền vào JSON.
-4. Trả về DUY NHẤT 1 object JSON hợp lệ. Tuyệt đối không có text nằm ngoài JSON.
+4. Trả về DUY NHẬT 1 object JSON hợp lệ. Tuyệt đối không có text nằm ngoài JSON.
 
 CẤU TRÚC JSON BẮT BUỘC:
 {
@@ -147,7 +158,7 @@ LƯU Ý QUAN TRỌNG:
     try {
       aiAnalysis = JSON.parse(responseText);
     } catch (parseErr) {
-      // Fallback: extract JSON nếu có text thừa bọc ngoài
+      // Fallback: cố gắng trích xuất JSON nếu AI trả về text thừa
       const jsonMatch = responseText.match(/\{[\s\S]*\}/);
       if (jsonMatch) {
         aiAnalysis = JSON.parse(jsonMatch[0]);
@@ -157,34 +168,50 @@ LƯU Ý QUAN TRỌNG:
     }
 
     validateAIResponse(aiAnalysis);
-    console.log("✅ Gemini AI đã phân tích xong!\n");
+    console.log(
+      `✅ [${currentModelName}] Gemini AI đã phân tích xong thành công!\n`,
+    );
     return aiAnalysis;
   } catch (error) {
-    const is429 =
-      error.message?.includes("429") ||
-      error.message?.includes("Too Many Requests");
-    const isDailyLimit =
-      error.message?.includes("FreeTier") && error.message?.includes("PerDay");
+    const msg = error.message || "";
+    const is429 = msg.includes("429") || msg.includes("Too Many Requests");
+    const is503 =
+      msg.includes("503") ||
+      msg.includes("Service Unavailable") ||
+      msg.includes("overloaded");
+    const isDailyLimit = msg.includes("FreeTier") && msg.includes("PerDay");
 
+    // Trường hợp lỗi 503 hoặc đã hết retry → chuyển sang model dự phòng
+    if (
+      (is503 || (is429 && retryCount >= MAX_RETRIES)) &&
+      modelIndex < FALLBACK_MODELS.length - 1
+    ) {
+      console.warn(
+        `⚠️ [${currentModelName}] gặp sự cố. Chuyển sang model dự phòng: ${FALLBACK_MODELS[modelIndex + 1]}`,
+      );
+      return analyzeMarketWithAI(newsData, modelIndex + 1, 0); // Reset retry khi chuyển model
+    }
+
+    // Trường hợp lỗi 429 nhưng còn lượt retry
     if (is429 && retryCount < MAX_RETRIES) {
       if (isDailyLimit) {
         console.error("❌ Đã hết quota Gemini miễn phí hôm nay (daily limit).");
-        console.error(
-          "   👉 Bật billing: https://aistudio.google.com hoặc đợi reset lúc 7h sáng giờ VN.",
-        );
+        console.error("   👉 Bật billing hoặc đợi reset quota.");
         throw new Error("DAILY_QUOTA_EXCEEDED");
       }
 
       const waitMs = extractRetryDelay(error);
       const waitSec = Math.ceil(waitMs / 1000);
       console.warn(
-        `   ⚠️  Rate limit 429 — chờ ${waitSec}s rồi retry (${retryCount + 1}/${MAX_RETRIES})...`,
+        `   ⚠️ Rate limit 429 — chờ ${waitSec}s rồi retry model ${currentModelName} (${retryCount + 1}/${MAX_RETRIES})...`,
       );
+
       await delay(waitMs);
-      return analyzeMarketWithAI(newsData, retryCount + 1);
+      return analyzeMarketWithAI(newsData, modelIndex, retryCount + 1);
     }
 
-    console.error("❌ Lỗi Gemini AI:", error.message);
+    // Nếu hết tất cả cách xử lý → throw lỗi
+    console.error(`❌ Lỗi cuối cùng tại model ${currentModelName}:`, msg);
     throw error;
   }
 }
@@ -199,11 +226,13 @@ function validateAIResponse(data) {
     "cashflow_blueprints",
     "news_x_ray",
   ];
+
   for (const key of required) {
     if (!data[key]) {
       throw new Error(`AI response thiếu field bắt buộc: "${key}"`);
     }
   }
+
   if (
     !Array.isArray(data.cashflow_blueprints) ||
     data.cashflow_blueprints.length !== 3
@@ -212,6 +241,7 @@ function validateAIResponse(data) {
       `cashflow_blueprints phải có đúng 3 phần tử, nhận được: ${data.cashflow_blueprints?.length}`,
     );
   }
+
   if (!Array.isArray(data.news_x_ray) || data.news_x_ray.length === 0) {
     throw new Error("news_x_ray không được rỗng");
   }
