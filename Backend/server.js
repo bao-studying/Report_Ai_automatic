@@ -337,6 +337,10 @@ process.on("SIGTERM", () => shutdown("SIGTERM"));
     console.log("==========================================\n");
   });
 
+
+  // Chạy ngay 1 lần khi startup để kiểm tra
+  runPipeline();
+
   // Không chạy pipeline ngay khi khởi động
   setInterval(runPipeline, INTERVAL_MS);
 

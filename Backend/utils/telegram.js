@@ -55,7 +55,7 @@ async function sendTelegramNotification(report) {
     ? [
         "",
         "────────────────────────────",
-        `<a href="${escapeAttr(DASHBOARD_URL)}">👉 Mở Dashboard xem đầy đủ</a>`,
+        `<a href="${escapeAttr(DASHBOARD_URL)}">👉 Mở Dashboard xem đầy đủ: https://report-ai-automatic.onrender.com</a>`,
       ].join("\n")
     : "";
 
