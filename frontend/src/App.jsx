@@ -462,6 +462,11 @@ export default function App() {
       alert("🎉 Bot đã hoàn thành báo cáo mới!");
     });
 
+    socket.on("pipeline-failed", ({ message }) => {
+      setIsBotRunning(false);
+      setLogs((prev) => [...prev, `❌ Bot chạy lỗi: ${message}`]);
+    });
+
     // Cleanup
     return () => {
       socket.off("connect", handleConnect);
@@ -469,6 +474,7 @@ export default function App() {
       socket.off("disconnect", handleDisconnect);
       socket.off("bot-log");
       socket.off("pipeline-finished");
+      socket.off("pipeline-failed");
     };
   }, []); // Không phụ thuộc vào fetchData để tránh loop
 

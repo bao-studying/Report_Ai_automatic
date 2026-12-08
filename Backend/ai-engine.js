@@ -1,4 +1,5 @@
 const { GoogleGenerativeAI } = require("@google/generative-ai");
+const { normalizeInsights } = require("./utils/insights");
 
 const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
 
@@ -150,8 +151,10 @@ LƯU Ý QUAN TRỌNG:
 - action_rating chỉ được là: "Ignore", "Watch", hoặc "Act".
 `;
 
+  let gotResponse = false;
   try {
     const result = await model.generateContent(prompt);
+    gotResponse = true; // từ đây trở đi, lỗi là do nội dung AI trả về
     const responseText = result.response.text();
 
     let aiAnalysis;
@@ -167,6 +170,7 @@ LƯU Ý QUAN TRỌNG:
       }
     }
 
+    aiAnalysis = normalizeInsights(aiAnalysis);
     validateAIResponse(aiAnalysis);
     console.log(
       `✅ [${currentModelName}] Gemini AI đã phân tích xong thành công!\n`,
@@ -174,6 +178,18 @@ LƯU Ý QUAN TRỌNG:
     return aiAnalysis;
   } catch (error) {
     const msg = error.message || "";
+
+    // JSON hỏng / thiếu field: thử lại 1 lần, sau đó đổi model
+    if (gotResponse) {
+      console.warn(`⚠️ [${currentModelName}] Kết quả không hợp lệ: ${msg}`);
+      if (retryCount < 1) {
+        return analyzeMarketWithAI(newsData, modelIndex, retryCount + 1);
+      }
+      if (modelIndex < FALLBACK_MODELS.length - 1) {
+        return analyzeMarketWithAI(newsData, modelIndex + 1, 0);
+      }
+      throw error;
+    }
     const is429 = msg.includes("429") || msg.includes("Too Many Requests");
     const is503 =
       msg.includes("503") ||

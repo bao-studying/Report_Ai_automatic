@@ -84,6 +84,20 @@ async function sendTelegramNotification(report) {
   }
 }
 
+/** Báo lỗi ngắn gọn khi pipeline hỏng */
+async function sendTelegramAlert(text) {
+  if (!BOT_TOKEN || !CHAT_ID) return;
+  try {
+    await axios.post(
+      `https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`,
+      { chat_id: CHAT_ID, text: text.slice(0, 500) },
+      { timeout: 10000 },
+    );
+  } catch (err) {
+    console.error("❌ Gửi cảnh báo Telegram thất bại:", err.message);
+  }
+}
+
 function escapeHtml(text) {
   if (text == null) return "";
   return String(text)
@@ -96,4 +110,4 @@ function escapeAttr(url) {
   return String(url).replace(/&/g, "&amp;").replace(/"/g, "&quot;");
 }
 
-module.exports = { sendTelegramNotification };
+module.exports = { sendTelegramNotification, sendTelegramAlert };

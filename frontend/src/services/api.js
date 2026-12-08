@@ -4,7 +4,10 @@ import axios from "axios";
  * Gốc backend (không có /api). Nếu VITE_API_URL kết thúc bằng /api thì bỏ để tránh /api/api/...
  */
 export function getApiBaseUrl() {
-  const raw = import.meta.env.VITE_API_URL || "http://localhost:10000";
+  // Bản deploy được chính backend phục vụ nên mặc định dùng cùng domain
+  const raw =
+    import.meta.env.VITE_API_URL ||
+    (import.meta.env.DEV ? "http://localhost:10000" : window.location.origin);
   return String(raw).trim().replace(/\/+$/, "").replace(/\/api$/i, "");
 }
 

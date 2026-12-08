@@ -18,7 +18,10 @@ const { isValidRunTime, msUntilNext, previousSlot } = require("./utils/schedule"
 const { analyzeMarketWithAI } = require("./ai-engine");
 const { printReport } = require("./reporter");
 const { fetchNewsWithFallback } = require("./search-service");
-const { sendTelegramNotification } = require("./utils/telegram");
+const {
+  sendTelegramNotification,
+  sendTelegramAlert,
+} = require("./utils/telegram");
 
 // ─── Cấu hình ─────────────────────────────────────────────────────────────────
 const PORT = process.env.PORT || 10000;
@@ -308,6 +311,8 @@ async function runPipeline() {
   } catch (err) {
     pipelineState.lastError = err.message;
     console.error("🔥 LỖI PIPELINE:", err.message);
+    ioRef?.emit("pipeline-failed", { message: err.message });
+    await sendTelegramAlert(`⚠️ FinSight: lượt chạy bị lỗi\n${err.message}`);
   } finally {
     pipelineState.isRunning = false;
   }
