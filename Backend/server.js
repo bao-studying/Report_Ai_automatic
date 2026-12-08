@@ -8,11 +8,13 @@ const http = require("http");
 const express = require("express");
 const cors = require("cors");
 const mongoose = require("mongoose");
-const auth = require("basic-auth");
 const path = require("path");
 const { Server } = require("socket.io");
 
 const Report = require("./models/Report");
+const Setting = require("./models/Setting");
+const { authMiddleware, socketAuth, assertAuthConfig } = require("./utils/auth");
+const { isValidRunTime, msUntilNext, previousSlot } = require("./utils/schedule");
 const { analyzeMarketWithAI } = require("./ai-engine");
 const { printReport } = require("./reporter");
 const { fetchNewsWithFallback } = require("./search-service");
@@ -27,15 +29,14 @@ const INTERVAL_MS = process.env.INTERVAL_HOURS
   ? parseInt(process.env.INTERVAL_HOURS) * 3600000
   : 72 * 3600000; // Mặc định 72 giờ (3 ngày)
 
-const ADMIN_USER = process.env.ADMIN_USER || "bao_admin";
-const ADMIN_PASS = process.env.ADMIN_PASS || "finsight2026";
+const YEAR = new Date().getFullYear();
 
 const SEARCH_QUERIES = [
-  "thị trường tài chính Việt Nam 2026 cơ hội đầu tư",
-  "khởi nghiệp startup Việt Nam dòng tiền 2026",
-  "kinh tế vĩ mô Việt Nam chính sách tiền tệ 2026",
-  "xu hướng tiêu dùng Việt Nam 2026 ngành tăng trưởng",
-  "bất động sản chứng khoán vàng Việt Nam 2026",
+  `thị trường tài chính Việt Nam ${YEAR} cơ hội đầu tư`,
+  `khởi nghiệp startup Việt Nam dòng tiền ${YEAR}`,
+  `kinh tế vĩ mô Việt Nam chính sách tiền tệ ${YEAR}`,
+  `xu hướng tiêu dùng Việt Nam ${YEAR} ngành tăng trưởng`,
+  `bất động sản chứng khoán vàng Việt Nam ${YEAR}`,
 ];
 
 // ─── Trạng thái pipeline ──────────────────────────────────────────────────────
@@ -44,7 +45,8 @@ const pipelineState = {
   lastRun: null,
   lastSuccess: null,
   lastError: null,
-  nextRun: new Date(Date.now() + INTERVAL_MS).toISOString(),
+  nextRun: null,
+  runTime: null, // "HH:MM" giờ Việt Nam; null = chạy theo INTERVAL_HOURS
 };
 
 /** Gán sau khi khởi tạo Socket.IO (dùng emit từ runPipeline) */
@@ -69,18 +71,6 @@ async function connectDB() {
     process.exit(1);
   }
 }
-
-// ══════════════════════════════════════════════════════════════════════════════
-//  MIDDLEWARE BẢO MẬT — Basic Auth
-// ══════════════════════════════════════════════════════════════════════════════
-const authMiddleware = (req, res, next) => {
-  const user = auth(req);
-  if (!user || user.name !== ADMIN_USER || user.pass !== ADMIN_PASS) {
-    res.set("WWW-Authenticate", 'Basic realm="FinSight Admin"');
-    return res.status(401).send("❌ Bạn cần đăng nhập để truy cập.");
-  }
-  next();
-};
 
 // ══════════════════════════════════════════════════════════════════════════════
 //  EXPRESS APP
@@ -118,7 +108,9 @@ app.use(express.static(path.join(__dirname, "../frontend/dist")));
 // Public route
 app.get("/ping", (req, res) => res.send("pong"));
 
-// ── Protected API Routes ──
+// ── Protected API Routes ── (mọi route /api đều phải đăng nhập)
+app.use("/api", authMiddleware);
+
 app.get("/api/reports" , async (_req, res) => {
   try {
     const reports = await Report.find()
@@ -180,12 +172,23 @@ app.post("/api/bot/trigger",  (req, res) => {
   runPipeline(); // Chạy nền
 });
 
-app.post("/api/bot/schedule", (req, res) => {
-  res.json({
-    ok: true,
-    message:
-      "Đã nhận cấu hình lịch. Chu kỳ thực tế vẫn theo INTERVAL_HOURS trên server.",
-  });
+app.post("/api/bot/schedule", async (req, res) => {
+  const runTime = req.body?.runTime;
+  if (!isValidRunTime(runTime)) {
+    return res.status(400).json({ error: "runTime phải có dạng HH:MM" });
+  }
+  try {
+    await Setting.findByIdAndUpdate(
+      "schedule",
+      { runTime },
+      { upsert: true },
+    );
+    pipelineState.runTime = runTime;
+    armScheduler();
+    res.json({ ok: true, runTime, nextRun: pipelineState.nextRun });
+  } catch (err) {
+    res.status(500).json({ error: "Không lưu được lịch chạy" });
+  }
 });
 
 // ── Catch-all route cho React Router (Phải đặt sau tất cả route API)
@@ -203,6 +206,7 @@ const socketCorsOrigins = [
 ioRef = new Server(httpServer, {
   cors: { origin: socketCorsOrigins, credentials: true },
 });
+ioRef.use(socketAuth);
 ioRef.on("connection", (socket) => {
   console.log("🔌 Socket.io client:", socket.id);
 });
@@ -296,7 +300,6 @@ async function runPipeline() {
     });
 
     pipelineState.lastSuccess = new Date().toISOString();
-    pipelineState.nextRun = new Date(Date.now() + INTERVAL_MS).toISOString();
 
     console.log(`💾 Đã lưu báo cáo mới vào DB → ID: ${report._id}`);
     console.log(
@@ -307,6 +310,51 @@ async function runPipeline() {
     console.error("🔥 LỖI PIPELINE:", err.message);
   } finally {
     pipelineState.isRunning = false;
+  }
+}
+
+// ══════════════════════════════════════════════════════════════════════════════
+//  LỊCH CHẠY
+// ══════════════════════════════════════════════════════════════════════════════
+let timer = null;
+
+function armScheduler() {
+  clearTimeout(timer);
+  const wait = pipelineState.runTime
+    ? msUntilNext(pipelineState.runTime)
+    : INTERVAL_MS;
+  pipelineState.nextRun = new Date(Date.now() + wait).toISOString();
+  timer = setTimeout(() => {
+    armScheduler();
+    runPipeline();
+  }, wait);
+}
+
+/** Chỉ chạy bù khi khởi động nếu đã lỡ lượt — tránh tốn quota mỗi lần restart */
+async function isRunOverdue() {
+  const latest = await Report.findOne()
+    .sort({ timestamp: -1 })
+    .select("timestamp")
+    .lean();
+  if (!latest) return true;
+  const last = new Date(latest.timestamp).getTime();
+  return pipelineState.runTime
+    ? last < previousSlot(pipelineState.runTime)
+    : Date.now() - last >= INTERVAL_MS;
+}
+
+/** Gỡ TTL index cũ (từng tự xóa báo cáo sau 30 ngày) */
+async function dropReportTtlIndexes() {
+  try {
+    const indexes = await Report.collection.indexes();
+    for (const index of indexes) {
+      if (index.expireAfterSeconds !== undefined) {
+        await Report.collection.dropIndex(index.name);
+        console.log(`🗂️  Đã gỡ TTL index: ${index.name}`);
+      }
+    }
+  } catch (err) {
+    if (err.codeName !== "NamespaceNotFound") throw err;
   }
 }
 
@@ -327,27 +375,24 @@ process.on("SIGTERM", () => shutdown("SIGTERM"));
 //  KHỞI ĐỘNG SERVER
 // ══════════════════════════════════════════════════════════════════════════════
 (async () => {
+  assertAuthConfig();
   await connectDB();
+  await dropReportTtlIndexes();
+  pipelineState.runTime =
+    (await Setting.findById("schedule").lean())?.runTime || null;
+  armScheduler();
 
   httpServer.listen(PORT, () => {
     console.log("==========================================");
     console.log("🚀  FINSIGHT AI SERVER — KHỞI ĐỘNG");
     console.log(`🌐  API: http://localhost:${PORT}`);
-    console.log(`🔁  Chu kỳ tự động: ${INTERVAL_MS / 3600000} giờ`);
+    console.log(
+      pipelineState.runTime
+        ? `🔁  Chạy mỗi ngày lúc ${pipelineState.runTime} (giờ VN)`
+        : `🔁  Chu kỳ tự động: ${INTERVAL_MS / 3600000} giờ`,
+    );
     console.log("==========================================\n");
   });
 
-
-  // Chạy ngay 1 lần khi startup để kiểm tra
-  runPipeline();
-
-  // Không chạy pipeline ngay khi khởi động
-  setInterval(runPipeline, INTERVAL_MS);
-
-  console.log(
-    `⏰ Pipeline sẽ tự động chạy sau mỗi ${INTERVAL_MS / 3600000} giờ.`,
-  );
-  console.log(
-    `   Lần chạy đầu tiên có thể kích hoạt thủ công qua POST /api/run`,
-  );
+  if (await isRunOverdue()) runPipeline();
 })();

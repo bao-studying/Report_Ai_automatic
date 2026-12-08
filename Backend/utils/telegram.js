@@ -4,7 +4,9 @@ const { formatReportTelegramHtml } = require("../reporter");
 
 const BOT_TOKEN = process.env.TELEGRAM_BOT_TOKEN;
 const CHAT_ID = process.env.TELEGRAM_CHAT_ID;
-const DASHBOARD_URL = process.env.DASHBOARD_URL || "http://localhost:5173";
+const DASHBOARD_URL = process.env.DASHBOARD_URL ||
+  process.env.RENDER_EXTERNAL_URL ||
+  "http://localhost:5173";
 
 const TELEGRAM_MAX = 4096;
 const CHUNK_SAFE = 3800;
@@ -55,7 +57,7 @@ async function sendTelegramNotification(report) {
     ? [
         "",
         "────────────────────────────",
-        `<a href="${escapeAttr(DASHBOARD_URL)}">👉 Mở Dashboard xem đầy đủ: https://report-ai-automatic.onrender.com</a>`,
+        `<a href="${escapeAttr(DASHBOARD_URL)}">👉 Mở Dashboard xem đầy đủ</a>`,
       ].join("\n")
     : "";
 

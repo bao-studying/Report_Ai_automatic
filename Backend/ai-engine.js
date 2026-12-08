@@ -6,9 +6,9 @@ const delay = (ms) => new Promise((res) => setTimeout(res, ms));
 
 // Danh sách các Model theo thứ tự ưu tiên (Waterfall Model)
 const FALLBACK_MODELS = [
-  "models/gemini-flash-latest", // Ưu tiên 1: Tốc độ cao, chi phí thấp
-  "models/gemini-1.5-flash", // Ưu tiên 2: Ổn định hơn, ít lỗi 503
-  "models/gemini-1.5-pro", // Ưu tiên 3: Mạnh nhất, dùng khi 2 model trên gặp vấn đề
+  "models/gemini-flash-latest", // Ưu tiên 1: alias trỏ tới bản Flash mới nhất
+  "models/gemini-3.6-flash", // Ưu tiên 2: bản Flash ổn định đời trước
+  "models/gemini-3.5-flash-lite", // Ưu tiên 3: bản nhẹ, dùng khi 2 model trên lỗi
 ];
 
 /**
@@ -49,7 +49,7 @@ async function analyzeMarketWithAI(newsData, modelIndex = 0, retryCount = 0) {
     generationConfig: {
       responseMimeType: "application/json",
       temperature: 0.4,
-      maxOutputTokens: 4096,
+      maxOutputTokens: 8192,
     },
   });
 
@@ -179,11 +179,12 @@ LƯU Ý QUAN TRỌNG:
       msg.includes("503") ||
       msg.includes("Service Unavailable") ||
       msg.includes("overloaded");
+    const isGone = msg.includes("404") || msg.includes("is not found");
     const isDailyLimit = msg.includes("FreeTier") && msg.includes("PerDay");
 
     // Trường hợp lỗi 503 hoặc đã hết retry → chuyển sang model dự phòng
     if (
-      (is503 || (is429 && retryCount >= MAX_RETRIES)) &&
+      (isGone || is503 || (is429 && retryCount >= MAX_RETRIES)) &&
       modelIndex < FALLBACK_MODELS.length - 1
     ) {
       console.warn(

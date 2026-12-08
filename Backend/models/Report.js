@@ -30,12 +30,7 @@ const ReportSchema = new mongoose.Schema(
     },
     rawArticles: [mongoose.Schema.Types.Mixed],
   },
-  {
-    timestamps: false,
-    expireAfterSeconds: 30 * 24 * 60 * 60, // TTL 30 ngày
-  },
+  { timestamps: false },
 );
-
-ReportSchema.index({ timestamp: 1 }, { expireAfterSeconds: 30 * 24 * 60 * 60 });
 
 module.exports = mongoose.model("Report", ReportSchema);

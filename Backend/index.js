@@ -4,12 +4,13 @@ const { analyzeMarketWithAI } = require("./ai-engine");
 const { printReport } = require("./reporter");
 const { fetchNewsWithFallback } = require("./search-service");
 
+const YEAR = new Date().getFullYear();
 const SEARCH_QUERIES = [
-  "thị trường tài chính Việt Nam 2026 cơ hội đầu tư",
-  "khởi nghiệp startup Việt Nam dòng tiền 2026",
-  "kinh tế vĩ mô Việt Nam chính sách tiền tệ 2026",
-  "xu hướng tiêu dùng Việt Nam 2026 ngành tăng trưởng",
-  "bất động sản chứng khoán vàng Việt Nam 2026",
+  `thị trường tài chính Việt Nam ${YEAR} cơ hội đầu tư`,
+  `khởi nghiệp startup Việt Nam dòng tiền ${YEAR}`,
+  `kinh tế vĩ mô Việt Nam chính sách tiền tệ ${YEAR}`,
+  `xu hướng tiêu dùng Việt Nam ${YEAR} ngành tăng trưởng`,
+  `bất động sản chứng khoán vàng Việt Nam ${YEAR}`,
 ];
 
 /**

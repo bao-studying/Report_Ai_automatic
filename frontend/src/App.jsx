@@ -3,6 +3,9 @@ import {
   getReports,
   getReportDetail,
   loginUser,
+  getCredentials,
+  getStatus,
+  logout,
   triggerBotManual,
   updateBotSchedule,
   getApiBaseUrl,
@@ -304,7 +307,11 @@ function LoginScreen({ onLogin }) {
       await loginUser({ username, password });
       onLogin();
     } catch (err) {
-      alert("Đăng nhập thất bại. Vui lòng kiểm tra tài khoản/mật khẩu.");
+      alert(
+        err.response?.status === 401
+          ? "Sai tài khoản hoặc mật khẩu."
+          : "Không kết nối được máy chủ. Vui lòng thử lại.",
+      );
     } finally {
       setLoading(false);
     }
@@ -367,7 +374,7 @@ function LoginScreen({ onLogin }) {
 
 // ─── Main App ─────────────────────────────────────────────────────────────────
 export default function App() {
-  const [isAuth, setIsAuth] = useState(false);
+  const [isAuth, setIsAuth] = useState(() => Boolean(getCredentials()));
   const [reports, setReports] = useState([]);
   const [selectedReport, setSelectedReport] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -389,6 +396,11 @@ export default function App() {
   const socket = useMemo(
     () =>
       io(SOCKET_URL, {
+        autoConnect: false,
+        auth: (cb) => {
+          const c = getCredentials();
+          cb({ user: c?.username, pass: c?.password });
+        },
         reconnection: true,
         reconnectionAttempts: 10,
         reconnectionDelay: 1000,
@@ -460,6 +472,16 @@ export default function App() {
     };
   }, []); // Không phụ thuộc vào fetchData để tránh loop
 
+  // Chỉ mở socket sau khi đã đăng nhập
+  useEffect(() => {
+    if (!isAuth) return;
+    socket.connect();
+    getStatus()
+      .then((s) => s.runTime && setScheduleTime(s.runTime))
+      .catch(() => {});
+    return () => socket.disconnect();
+  }, [isAuth, socket]);
+
   // ─── Load data ban đầu ─────────────────────────────────────────────────────
   useEffect(() => {
     if (isAuth) fetchData();
@@ -480,6 +502,11 @@ export default function App() {
         setSelectedReport(null);
       }
     } catch (err) {
+      if (err.response?.status === 401) {
+        logout();
+        setIsAuth(false);
+        return;
+      }
       setError("Không thể kết nối đến máy chủ API Database.");
       console.error(err);
     } finally {
@@ -530,7 +557,7 @@ export default function App() {
     try {
       await updateBotSchedule({ runTime: scheduleTime });
       alert(
-        `Đã lưu cấu hình: Bot sẽ tự động chạy vào lúc ${scheduleTime} mỗi ngày.`,
+        `Đã lưu cấu hình: Bot sẽ tự động chạy vào lúc ${scheduleTime} (giờ Việt Nam) mỗi ngày.`,
       );
     } catch (error) {
       alert("Lỗi khi lưu cấu hình hẹn giờ.");

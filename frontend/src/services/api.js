@@ -15,8 +15,39 @@ const api = axios.create({
   timeout: 30000,
 });
 
+// ==================== ĐĂNG NHẬP ====================
+// Giữ trong sessionStorage: đóng tab là phải đăng nhập lại
+const STORAGE_KEY = "finsight_auth";
+
+function readStored() {
+  try {
+    return JSON.parse(sessionStorage.getItem(STORAGE_KEY));
+  } catch {
+    return null;
+  }
+}
+
+let credentials = readStored();
+
+export const getCredentials = () => credentials;
+
+export function logout() {
+  credentials = null;
+  try {
+    sessionStorage.removeItem(STORAGE_KEY);
+  } catch {
+    // trình duyệt chặn storage: bỏ qua
+  }
+}
+
+function toBasicHeader({ username, password }) {
+  const bytes = new TextEncoder().encode(`${username}:${password}`);
+  return `Basic ${btoa(String.fromCharCode(...bytes))}`;
+}
+
 // Debug interceptor
 api.interceptors.request.use((config) => {
+  if (credentials) config.headers.Authorization = toBasicHeader(credentials);
   console.log(`🌐 API Request: ${config.method.toUpperCase()} ${config.url}`);
   return config;
 });
@@ -51,9 +82,24 @@ export const updateBotSchedule = async (scheduleData) => {
   return response.data;
 };
 
-// Login tạm thời (mock)
-export const loginUser = async (credentials) => {
-  return new Promise((resolve) => setTimeout(() => resolve(true), 800));
+export const getStatus = async () => {
+  const response = await api.get("/api/status");
+  return response.data;
+};
+
+export const loginUser = async ({ username, password }) => {
+  credentials = { username, password };
+  try {
+    await getStatus(); // sai mật khẩu → server trả 401
+  } catch (err) {
+    credentials = null;
+    throw err;
+  }
+  try {
+    sessionStorage.setItem(STORAGE_KEY, JSON.stringify(credentials));
+  } catch {
+    // trình duyệt chặn storage: chỉ giữ trong bộ nhớ
+  }
 };
 
 export default api;
