@@ -13,8 +13,4 @@ function msUntilNext(runTime, now = Date.now()) {
   return ((target - sinceMidnight + DAY_MS - 1) % DAY_MS) + 1;
 }
 
-/** Thời điểm (epoch ms) của lượt gần nhất đã qua */
-const previousSlot = (runTime, now = Date.now()) =>
-  now + msUntilNext(runTime, now) - DAY_MS;
-
-module.exports = { isValidRunTime, msUntilNext, previousSlot };
+module.exports = { isValidRunTime, msUntilNext };

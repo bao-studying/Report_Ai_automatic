@@ -139,7 +139,10 @@ router.post("/verify-otp", async (req, res) => {
     }
     res.json({ ok: true });
   } catch (err) {
-    if (err.code === 11000) return res.status(409).json({ error: "Email đã có tài khoản." });
+    // Chỉ báo "đã có tài khoản" khi đúng là trùng email
+    if (err.code === 11000 && err.keyPattern?.email) {
+      return res.status(409).json({ error: "Email đã có tài khoản." });
+    }
     console.error("❌ verify-otp:", err.message);
     res.status(500).json({ error: "Lỗi server" });
   }

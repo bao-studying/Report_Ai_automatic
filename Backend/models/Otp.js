@@ -12,4 +12,4 @@ const OtpSchema = new mongoose.Schema({
   purgeAt: { type: Date, expires: 0 },
 });
 
-module.exports = mongoose.model("Otp", OtpSchema);
+module.exports = mongoose.model("Otp", OtpSchema, "finsight_otps");

@@ -14,7 +14,7 @@ const { Server } = require("socket.io");
 const Report = require("./models/Report");
 const Setting = require("./models/Setting");
 const { authMiddleware, socketAuth, assertAuthConfig } = require("./utils/auth");
-const { isValidRunTime, msUntilNext, previousSlot } = require("./utils/schedule");
+const { isValidRunTime, msUntilNext } = require("./utils/schedule");
 const { analyzeMarketWithAI } = require("./ai-engine");
 const { printReport } = require("./reporter");
 const { fetchNewsWithFallback } = require("./search-service");
@@ -338,19 +338,6 @@ function armScheduler() {
   }, wait);
 }
 
-/** Chỉ chạy bù khi khởi động nếu đã lỡ lượt — tránh tốn quota mỗi lần restart */
-async function isRunOverdue() {
-  const latest = await Report.findOne()
-    .sort({ timestamp: -1 })
-    .select("timestamp")
-    .lean();
-  if (!latest) return true;
-  const last = new Date(latest.timestamp).getTime();
-  return pipelineState.runTime
-    ? last < previousSlot(pipelineState.runTime)
-    : Date.now() - last >= INTERVAL_MS;
-}
-
 /** Gỡ TTL index cũ (từng tự xóa báo cáo sau 30 ngày) */
 async function dropReportTtlIndexes() {
   try {
@@ -402,5 +389,5 @@ process.on("SIGTERM", () => shutdown("SIGTERM"));
     console.log("==========================================\n");
   });
 
-  if (await isRunOverdue()) runPipeline();
+  // Không chạy khi khởi động: bot chỉ chạy theo giờ hẹn hoặc khi bấm nút
 })();

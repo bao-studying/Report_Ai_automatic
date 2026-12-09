@@ -8,4 +8,6 @@ const UserSchema = new mongoose.Schema(
   { timestamps: true },
 );
 
-module.exports = mongoose.model("User", UserSchema);
+// Collection riêng: "users" có thể đã được dự án khác trong cùng database dùng,
+// kèm unique index lạ làm mọi lần đăng ký bị báo trùng
+module.exports = mongoose.model("User", UserSchema, "finsight_users");
