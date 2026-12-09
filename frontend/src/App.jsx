@@ -13,6 +13,7 @@ import {
 import AuthScreen from "./Component/AuthScreen";
 import AdminPanel from "./Component/AdminPanel";
 import DrillIn from "./Component/DrillIn";
+import { toast } from "./utils/toast";
 import { io } from "socket.io-client";
 import {
   TrendingUp,
@@ -86,7 +87,26 @@ function getSentimentStyle(s = "") {
   return { emoji: "⚪", color: "text-info", border: "border-info/40" };
 }
 
+const DATA_TABS = ["tong-quan", "co-hoi", "tin-hieu", "nguon-tin", "lich-su"];
+
 // ─── Sub Components ───────────────────────────────────────────────────────────
+function PageSkeleton() {
+  return (
+    <div aria-hidden="true" className="space-y-4">
+      <div className="skeleton h-24 rounded-2xl border border-line" />
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div className="skeleton h-48 rounded-2xl border border-line" />
+        <div className="skeleton h-48 rounded-2xl border border-line" />
+      </div>
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div className="skeleton h-28 rounded-2xl border border-line" />
+        <div className="skeleton h-28 rounded-2xl border border-line" />
+        <div className="skeleton h-28 rounded-2xl border border-line" />
+      </div>
+    </div>
+  );
+}
+
 function ArticleThumbnail({ src, alt, className = "" }) {
   const [imgSrc, setImgSrc] = useState(src);
   const [failed, setFailed] = useState(!src);
@@ -408,7 +428,7 @@ export default function App() {
       // Tự động reload full data để lấy chi tiết báo cáo mới
       fetchData();
 
-      alert("🎉 Bot đã hoàn thành báo cáo mới!");
+      toast.success("Bot đã hoàn thành báo cáo mới.");
     });
 
     socket.on("pipeline-failed", ({ message }) => {
@@ -473,6 +493,8 @@ export default function App() {
     } catch (err) {
       if (err.response?.status === 401) {
         logout();
+        setReports([]);
+        setSelectedReport(null);
         setIsAuth(false);
         return;
       }
@@ -515,7 +537,7 @@ export default function App() {
     } catch (error) {
       setLogs((prev) => [...prev, `❌ Lỗi kích hoạt: ${error.message}`]);
       setIsBotRunning(false);
-      alert("Có lỗi xảy ra khi gọi Bot.");
+      toast.error("Không kích hoạt được Bot. Hãy thử lại.");
     } finally {
       setTriggerLoading(false);
     }
@@ -525,11 +547,9 @@ export default function App() {
     setSaveScheduleLoading(true);
     try {
       await updateBotSchedule({ runTime: scheduleTime });
-      alert(
-        `Đã lưu cấu hình: Bot sẽ tự động chạy vào lúc ${scheduleTime} (giờ Việt Nam) mỗi ngày.`,
-      );
+      toast.success(`Đã lưu: Bot chạy lúc ${scheduleTime} (giờ Việt Nam) mỗi ngày.`);
     } catch (error) {
-      alert("Lỗi khi lưu cấu hình hẹn giờ.");
+      toast.error("Không lưu được lịch chạy. Hãy thử lại.");
     } finally {
       setSaveScheduleLoading(false);
     }
@@ -540,6 +560,9 @@ export default function App() {
     setAuthMode(nextMode);
     setActiveTab("tong-quan");
     setMe(null);
+    setReports([]);
+    setSelectedReport(null);
+    setLoading(true);
     setIsAuth(false);
   };
 
@@ -550,22 +573,8 @@ export default function App() {
     );
   }
 
-  if (loading) {
-    return (
-      <div className="bg-ink min-h-dvh flex flex-col items-center justify-center font-sans">
-        <div className="relative mb-6">
-          <div className="w-16 h-16 border-2 border-gold/20 rounded-full" />
-          <div className="w-16 h-16 border-t-2 border-gold rounded-full absolute top-0 left-0 animate-spin" />
-        </div>
-        <div className="text-gold tracking-[0.4em] text-lg uppercase font-bold animate-pulse">
-          FinSight AI
-        </div>
-        <div className="text-faint text-xs tracking-wide mt-2">
-          Đang tải dữ liệu...
-        </div>
-      </div>
-    );
-  }
+  // Chỉ lần tải đầu mới hiện khung xương; các lần làm mới sau giữ nguyên nội dung
+  const initialLoading = loading && !selectedReport;
 
   // ── Data Extraction ──
   const insights = selectedReport?.insights || {};
@@ -714,10 +723,16 @@ export default function App() {
       {/* MAIN CONTENT */}
       <main className="max-w-[1400px] mx-auto px-4 sm:px-6 py-6 relative">
         {detailLoading && (
-          <div className="absolute inset-0 bg-ink/50 backdrop-blur-sm z-40 flex items-center justify-center">
-            <div className="w-8 h-8 border-2 border-t-gold border-line rounded-full animate-spin" />
+          <div
+            aria-hidden="true"
+            className="absolute inset-x-0 top-0 h-0.5 overflow-hidden"
+          >
+            <div className="h-full w-full bg-gold/70 animate-[shimmer_1s_ease-in-out_infinite]" />
           </div>
         )}
+
+        {/* Khung xương khi đang tải dữ liệu lần đầu (không còn màn hình xoay tròn) */}
+        {initialLoading && DATA_TABS.includes(activeTab) && <PageSkeleton />}
 
         {/* TAB: ĐIỀU KHIỂN HỆ THỐNG (đã tích hợp TerminalConsole) */}
         {activeTab === "quan-tri" && me?.isAdmin && <AdminPanel />}
@@ -747,6 +762,7 @@ export default function App() {
                       <button
                         onClick={handleTriggerBot}
                         disabled={triggerLoading || isBotRunning || me?.canRunBot === false}
+                        aria-busy={triggerLoading || isBotRunning}
                         className="w-full min-h-11 rounded-xl bg-gold hover:bg-gold-hover text-on-gold font-semibold text-sm py-3 flex justify-center items-center gap-2 disabled:opacity-50 transition-colors"
                       >
                         {triggerLoading || isBotRunning ? (
@@ -781,6 +797,7 @@ export default function App() {
                         <button
                           onClick={handleSaveSchedule}
                           disabled={saveScheduleLoading}
+                          aria-busy={saveScheduleLoading}
                           className="min-h-11 rounded-xl bg-raised hover:bg-line border border-line text-text font-semibold text-sm px-5 py-2.5 flex items-center gap-2 transition-colors disabled:opacity-50"
                         >
                           {saveScheduleLoading ? (
@@ -835,7 +852,8 @@ export default function App() {
         )}
 
         {/* Empty State */}
-        {!selectedReport &&
+        {!initialLoading &&
+          !selectedReport &&
           activeTab !== "dieu-khien" &&
           activeTab !== "quan-tri" &&
           activeTab !== "lich-su" && (
@@ -862,7 +880,7 @@ export default function App() {
           )}
 
         {/* TAB: TỔNG QUAN */}
-        {activeTab === "tong-quan" && selectedReport && (
+        {!initialLoading && activeTab === "tong-quan" && selectedReport && (
           <div className="space-y-6">
             {/* Sentiment Macro */}
             <div
@@ -961,7 +979,7 @@ export default function App() {
         )}
 
         {/* TAB: CƠ HỘI */}
-        {activeTab === "co-hoi" && selectedReport && (
+        {!initialLoading && activeTab === "co-hoi" && selectedReport && (
           <div className="space-y-3 max-w-3xl mx-auto">
             <p className="text-xs text-muted mb-4">
               Click vào từng card để xem chi tiết đầy đủ
@@ -973,7 +991,7 @@ export default function App() {
         )}
 
         {/* TAB: TÍN HIỆU */}
-        {activeTab === "tin-hieu" && (
+        {!initialLoading && activeTab === "tin-hieu" && (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             {newsXray.map((news, i) => {
               const cfg =
@@ -1025,7 +1043,7 @@ export default function App() {
         )}
 
         {/* TAB: NGUỒN TIN */}
-        {activeTab === "nguon-tin" && (
+        {!initialLoading && activeTab === "nguon-tin" && (
           <div>
             {rawArticles.length > 0 ? (
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
@@ -1046,7 +1064,7 @@ export default function App() {
         )}
 
         {/* TAB: LỊCH SỬ */}
-        {activeTab === "lich-su" && (
+        {!initialLoading && activeTab === "lich-su" && (
           <div className="max-w-lg mx-auto space-y-2">
             <p className="text-xs text-muted mb-4">
               {reports.length} báo cáo được lưu trữ

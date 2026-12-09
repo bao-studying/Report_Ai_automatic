@@ -10,6 +10,7 @@ import {
 } from "../services/api";
 import { Users, Lock } from "lucide-react";
 import DrillIn from "./DrillIn";
+import { toast } from "../utils/toast";
 
 const LABELS = {
   GEMINI_API_KEY: "Gemini API key",
@@ -27,6 +28,13 @@ const btn =
   "min-h-10 rounded-lg border border-line text-text px-3.5 py-2 text-xs font-semibold hover:bg-raised transition-colors disabled:opacity-40";
 
 const btnDanger = btn.replace("text-text", "text-neg");
+
+// Thông báo nổi thay cho khung chữ cố định
+const setMessage = (m) => {
+  if (!m) return;
+  if (m.error) toast.error(m.text);
+  else toast.success(m.text);
+};
 
 const errText = (e) => e.response?.data?.error || "Không kết nối được máy chủ.";
 
@@ -72,7 +80,7 @@ function ConfigRow({ item, canEncrypt, onChanged, notify }) {
           disabled={item.secret && !canEncrypt}
           className="flex-1 min-w-full sm:min-w-[200px] min-h-10 rounded-xl bg-raised border border-line text-text px-3 py-2 text-base sm:text-xs focus:outline-none focus:border-gold/60"
         />
-        <button className={btn} disabled={busy || !value.trim()}>
+        <button className={btn} disabled={busy || !value.trim()} aria-busy={busy}>
           Lưu
         </button>
         {item.source === "admin" && (
@@ -93,7 +101,6 @@ function ConfigRow({ item, canEncrypt, onChanged, notify }) {
 export default function AdminPanel() {
   const [users, setUsers] = useState([]);
   const [config, setConfig] = useState({ canEncrypt: true, items: [] });
-  const [message, setMessage] = useState(null);
 
   const load = useCallback(async () => {
     try {
@@ -119,24 +126,36 @@ export default function AdminPanel() {
     };
   }, []);
 
-  const act = async (fn, okText) => {
-    setMessage(null);
+  const [pending, setPending] = useState(null);
+
+  const act = async (fn, okText, key) => {
+    if (key) setPending(key);
     try {
       await fn();
       if (okText) setMessage({ text: okText });
       await load();
     } catch (e) {
       setMessage({ error: true, text: errText(e) });
+    } finally {
+      setPending(null);
     }
   };
 
   const toggleBot = (u) =>
-    act(() => updateAdminUser(u.id, { canRunBot: !u.canRunBot }));
+    act(
+      () => updateAdminUser(u.id, { canRunBot: !u.canRunBot }),
+      u.canRunBot ? "Đã thu hồi quyền chạy bot." : "Đã cho phép chạy bot.",
+      `bot-${u.id}`,
+    );
   const toggleLock = (u) =>
-    act(() => updateAdminUser(u.id, { disabled: !u.disabled }));
+    act(
+      () => updateAdminUser(u.id, { disabled: !u.disabled }),
+      u.disabled ? "Đã mở khóa tài khoản." : "Đã khóa tài khoản.",
+      `lock-${u.id}`,
+    );
   const removeUser = (u) => {
     if (window.confirm(`Xóa ${u.email} và TOÀN BỘ dữ liệu của họ?`)) {
-      act(() => deleteAdminUser(u.id), "Đã xóa tài khoản.");
+      act(() => deleteAdminUser(u.id), "Đã xóa tài khoản.", `del-${u.id}`);
     }
   };
 
@@ -168,6 +187,7 @@ export default function AdminPanel() {
                       <td className="pr-3">
                         <button
                           className={btn}
+                          aria-busy={pending === `bot-${u.id}`}
                           onClick={() => toggleBot(u)}
                         >
                           {u.canRunBot ? "Đang cho phép" : "Chưa cho phép"}
@@ -176,6 +196,7 @@ export default function AdminPanel() {
                       <td className="pr-3">
                         <button
                           className={btn}
+                          aria-busy={pending === `lock-${u.id}`}
                           onClick={() => toggleLock(u)}
                         >
                           {u.disabled ? "Đã khóa" : "Hoạt động"}
@@ -184,6 +205,7 @@ export default function AdminPanel() {
                       <td>
                         <button
                           className={btnDanger}
+                          aria-busy={pending === `del-${u.id}`}
                           onClick={() => removeUser(u)}
                         >
                           Xóa
@@ -208,13 +230,13 @@ export default function AdminPanel() {
               <p className="text-xs text-muted mt-1">{u.reports} báo cáo</p>
               {u.role !== "admin" && (
                 <div className="grid grid-cols-2 gap-2 mt-3">
-                  <button className={btn} onClick={() => toggleBot(u)}>
+                  <button className={btn} aria-busy={pending === `bot-${u.id}`} onClick={() => toggleBot(u)}>
                     {u.canRunBot ? "Đang cho phép chạy bot" : "Chưa cho phép chạy bot"}
                   </button>
-                  <button className={btn} onClick={() => toggleLock(u)}>
+                  <button className={btn} aria-busy={pending === `lock-${u.id}`} onClick={() => toggleLock(u)}>
                     {u.disabled ? "Đã khóa" : "Hoạt động"}
                   </button>
-                  <button className={`${btnDanger} col-span-2`} onClick={() => removeUser(u)}>
+                  <button className={`${btnDanger} col-span-2`} aria-busy={pending === `del-${u.id}`} onClick={() => removeUser(u)}>
                     Xóa tài khoản
                   </button>
                 </div>
@@ -240,10 +262,11 @@ export default function AdminPanel() {
         ))}
         <button
           className={`${btn} mt-4`}
+          aria-busy={pending === "mail"}
           onClick={() => act(async () => {
             const r = await sendTestEmail();
             setMessage({ text: `Đã gửi mail thử tới ${r.to}.` });
-          })}
+          }, undefined, "mail")}
         >
           Gửi mail thử cho tôi
         </button>
@@ -254,11 +277,6 @@ export default function AdminPanel() {
 
   return (
     <div className="max-w-3xl mx-auto space-y-4">
-      {message && (
-        <p role="alert" className={`text-sm ${message.error ? "text-neg" : "text-pos"}`}>
-          {message.text}
-        </p>
-      )}
 
       <DrillIn
         title="Quản trị"
