@@ -1,25 +1,83 @@
 @import "tailwindcss";
 
-/* Fallback variables to avoid white screen if @theme is not resolved */
-:root {
-  --color-gold: #D4AF37;
-  --color-gold-light: #F4DF4E;
-  --color-rich-black: #0A0A0A;
-  --color-slate-gray: #1C1C1C;
+/*
+  Bảng màu FinSight AI
+  - Nền và bề mặt dùng nâu-đen ấm (cùng tông với vàng thương hiệu) thay cho xám trung tính.
+  - Màu trạng thái (pos/warn/neg/info) được hạ độ bão hòa để không tranh với vàng.
+*/
+@theme {
+  --color-gold: #d4af37;
+  --color-gold-hover: #e3c45c;
+  --color-on-gold: #1a1405;
+
+  --color-ink: #0d0c0a;
+  --color-surface: #15130f;
+  --color-raised: #1e1b15;
+  --color-line: #2c2820;
+
+  --color-text: #ece5d4;
+  --color-muted: #a59d8a;
+  --color-faint: #746d5d;
+
+  --color-pos: #7cc6a0;
+  --color-warn: #e58f4e;
+  --color-neg: #e2736a;
+  --color-info: #7fa8d6;
+
+  --font-sans: "Be Vietnam Pro", ui-sans-serif, system-ui, -apple-system,
+    "Segoe UI", Roboto, sans-serif;
+  --font-display: "Playfair Display", Georgia, "Times New Roman", serif;
 }
 
-/* Định nghĩa màu sắc thương hiệu của Bảo ngay tại đây */
-@theme {
-  --color-gold: #D4AF37;
-  --color-gold-light: #F4DF4E;
-  --color-rich-black: #0A0A0A;
-  --color-slate-gray: #1C1C1C;
+html {
+  background-color: var(--color-ink);
+  -webkit-text-size-adjust: 100%;
 }
 
 body {
-  background-color: #0A0A0A;
-  background-color: var(--color-rich-black);
-  color: white;
+  background-color: var(--color-ink);
+  color: var(--color-text);
   margin: 0;
-  font-family: 'Playfair Display', serif; /* Font chữ quý tộc */
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Ẩn thanh cuộn ngang của dải tab nhưng vẫn vuốt được */
+@utility scrollbar-none {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+/* Dải tab cuộn ngang: mờ dần hai mép để người dùng biết còn tab phía sau */
+@utility fade-x {
+  mask-image: linear-gradient(
+    to right,
+    transparent 0,
+    #000 16px,
+    #000 calc(100% - 16px),
+    transparent 100%
+  );
+}
+
+/* Vùng an toàn cho tai thỏ / thanh home trên iPhone */
+@utility pb-safe {
+  padding-bottom: max(1.5rem, env(safe-area-inset-bottom));
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-gold);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }

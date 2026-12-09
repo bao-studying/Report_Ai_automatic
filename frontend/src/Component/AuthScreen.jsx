@@ -9,14 +9,14 @@ const TITLES = {
 };
 
 const inputClass =
-  "w-full bg-[#1a1a1a] border border-white/10 text-white px-4 py-2.5 text-sm focus:outline-none focus:border-[#D4AF37]/50 transition-colors";
+  "w-full min-h-11 rounded-xl bg-raised border border-line text-text px-4 py-2.5 text-base sm:text-sm placeholder:text-faint focus:outline-none focus:border-gold/60 transition-colors";
 const linkClass =
-  "text-[11px] text-gray-400 hover:text-[#D4AF37] uppercase tracking-widest";
+  "min-h-11 px-2 -mx-2 rounded-lg text-sm text-muted hover:text-gold transition-colors";
 
 function Field({ label, ...props }) {
   return (
     <label className="block">
-      <span className="block text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-1.5">
+      <span className="block text-xs font-semibold text-muted tracking-wide mb-1.5">
         {label}
       </span>
       <input required className={inputClass} {...props} />
@@ -94,14 +94,14 @@ export default function AuthScreen({ initialMode = "login", onLogin }) {
         : "Gửi mã xác thực";
 
   return (
-    <div className="min-h-screen bg-[#0A0A0A] flex flex-col items-center justify-center font-serif px-4">
-      <div className="w-full max-w-md bg-[#111] border border-[#D4AF37]/20 p-8 shadow-[0_0_30px_rgba(212,175,55,0.05)]">
+    <div className="min-h-dvh bg-ink flex flex-col items-center justify-center font-sans px-4 py-8 pb-safe">
+      <div className="w-full max-w-md bg-surface border border-gold/20 rounded-2xl p-5 sm:p-8 shadow-[0_0_30px_rgba(212,175,55,0.05)]">
         <div className="text-center mb-8">
-          <Lock size={32} className="text-[#D4AF37] mx-auto mb-4" />
-          <h1 className="text-2xl font-bold tracking-[0.15em] text-[#D4AF37] uppercase">
-            FinSight <span className="font-light italic text-white">AI</span>
+          <Lock size={32} className="text-gold mx-auto mb-4" />
+          <h1 className="font-display text-2xl font-bold tracking-[0.12em] text-gold uppercase">
+            FinSight <span className="font-normal italic text-text">AI</span>
           </h1>
-          <p className="text-xs text-gray-500 uppercase tracking-widest mt-2">
+          <p className="text-sm text-muted mt-2">
             {TITLES[mode]}
           </p>
         </div>
@@ -153,7 +153,7 @@ export default function AuthScreen({ initialMode = "login", onLogin }) {
           {message && (
             <p
               role="alert"
-              className={`text-xs ${message.error ? "text-red-400" : "text-emerald-400"}`}
+              className={`text-sm ${message.error ? "text-neg" : "text-pos"}`}
             >
               {message.text}
             </p>
@@ -162,13 +162,13 @@ export default function AuthScreen({ initialMode = "login", onLogin }) {
           <button
             type="submit"
             disabled={loading}
-            className="w-full bg-[#D4AF37] hover:bg-[#C5A028] text-black font-bold uppercase tracking-widest text-xs py-3 flex justify-center items-center gap-2 transition-colors disabled:opacity-50"
+            className="w-full min-h-11 rounded-xl bg-gold hover:bg-gold-hover text-on-gold font-semibold text-sm py-3 flex justify-center items-center gap-2 transition-colors disabled:opacity-50"
           >
             {loading ? <RefreshCw className="animate-spin" size={14} /> : submitLabel}
           </button>
         </form>
 
-        <div className="flex justify-between mt-5 gap-3">
+        <div className="flex justify-between mt-3 gap-3">
           {mode === "login" ? (
             <>
               <button type="button" className={linkClass} onClick={() => switchMode("register")}>

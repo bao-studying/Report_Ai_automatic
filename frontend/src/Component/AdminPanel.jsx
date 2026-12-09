@@ -20,9 +20,11 @@ const LABELS = {
 };
 const SOURCE = { admin: "đặt trên web", env: "từ Render", none: "chưa có" };
 
-const box = "bg-[#111] border border-white/10 p-6";
+const box = "bg-surface border border-line p-4 sm:p-6 rounded-2xl";
 const btn =
-  "border border-white/10 text-gray-300 px-3 py-1.5 text-[11px] font-bold uppercase tracking-widest hover:bg-white/10 transition-colors disabled:opacity-40";
+  "min-h-10 rounded-lg border border-line text-text px-3.5 py-2 text-xs font-semibold hover:bg-raised transition-colors disabled:opacity-40";
+
+const btnDanger = btn.replace("text-text", "text-neg");
 
 const errText = (e) => e.response?.data?.error || "Không kết nối được máy chủ.";
 
@@ -45,10 +47,10 @@ function ConfigRow({ item, canEncrypt, onChanged, notify }) {
   };
 
   return (
-    <div className="py-3 border-b border-white/5 last:border-0">
+    <div className="py-3 border-b border-line/60 last:border-0">
       <div className="flex flex-wrap justify-between gap-2 mb-2">
-        <span className="text-xs text-white">{LABELS[item.key]}</span>
-        <span className="text-[11px] text-gray-500">
+        <span className="text-sm text-text">{LABELS[item.key]}</span>
+        <span className="text-xs text-muted">
           {item.preview || "—"} · {SOURCE[item.source]}
         </span>
       </div>
@@ -66,7 +68,7 @@ function ConfigRow({ item, canEncrypt, onChanged, notify }) {
           autoComplete="off"
           placeholder={item.secret ? "Dán key mới" : "Giá trị mới"}
           disabled={item.secret && !canEncrypt}
-          className="flex-1 min-w-[200px] bg-[#1a1a1a] border border-white/10 text-white px-3 py-1.5 text-xs focus:outline-none focus:border-[#D4AF37]/50"
+          className="flex-1 min-w-full sm:min-w-[200px] min-h-10 rounded-xl bg-raised border border-line text-text px-3 py-2 text-base sm:text-xs focus:outline-none focus:border-gold/60"
         />
         <button className={btn} disabled={busy || !value.trim()}>
           Lưu
@@ -126,21 +128,31 @@ export default function AdminPanel() {
     }
   };
 
+  const toggleBot = (u) =>
+    act(() => updateAdminUser(u.id, { canRunBot: !u.canRunBot }));
+  const toggleLock = (u) =>
+    act(() => updateAdminUser(u.id, { disabled: !u.disabled }));
+  const removeUser = (u) => {
+    if (window.confirm(`Xóa ${u.email} và TOÀN BỘ dữ liệu của họ?`)) {
+      act(() => deleteAdminUser(u.id), "Đã xóa tài khoản.");
+    }
+  };
+
   return (
-    <div className="max-w-5xl mx-auto space-y-6">
+    <div className="max-w-5xl mx-auto space-y-4 sm:space-y-6">
       {message && (
-        <p role="alert" className={`text-xs ${message.error ? "text-red-400" : "text-emerald-400"}`}>
+        <p role="alert" className={`text-sm ${message.error ? "text-neg" : "text-pos"}`}>
           {message.text}
         </p>
       )}
 
       <section className={box}>
-        <h2 className="text-sm text-[#D4AF37] font-bold uppercase tracking-widest mb-4">
+        <h2 className="text-sm text-gold font-bold tracking-wide mb-4">
           Tài khoản ({users.length})
         </h2>
-        <div className="overflow-x-auto">
+        <div className="hidden md:block overflow-x-auto">
           <table className="w-full text-xs text-left">
-            <thead className="text-gray-500 uppercase tracking-widest text-[10px]">
+            <thead className="text-muted tracking-wide text-[11px]">
               <tr>
                 <th className="py-2 pr-3">Email</th>
                 <th className="pr-3">Báo cáo</th>
@@ -151,20 +163,20 @@ export default function AdminPanel() {
             </thead>
             <tbody>
               {users.map((u) => (
-                <tr key={u.id} className="border-t border-white/5">
-                  <td className="py-2 pr-3 text-white">
+                <tr key={u.id} className="border-t border-line/60">
+                  <td className="py-2 pr-3 text-text">
                     {u.email}
-                    {u.role === "admin" && <span className="ml-2 text-[#D4AF37]">admin</span>}
+                    {u.role === "admin" && <span className="ml-2 text-gold">admin</span>}
                   </td>
                   <td className="pr-3">{u.reports}</td>
                   {u.role === "admin" ? (
-                    <td colSpan={3} className="text-gray-500">—</td>
+                    <td colSpan={3} className="text-muted">—</td>
                   ) : (
                     <>
                       <td className="pr-3">
                         <button
                           className={btn}
-                          onClick={() => act(() => updateAdminUser(u.id, { canRunBot: !u.canRunBot }))}
+                          onClick={() => toggleBot(u)}
                         >
                           {u.canRunBot ? "Đang cho phép" : "Chưa cho phép"}
                         </button>
@@ -172,19 +184,15 @@ export default function AdminPanel() {
                       <td className="pr-3">
                         <button
                           className={btn}
-                          onClick={() => act(() => updateAdminUser(u.id, { disabled: !u.disabled }))}
+                          onClick={() => toggleLock(u)}
                         >
                           {u.disabled ? "Đã khóa" : "Hoạt động"}
                         </button>
                       </td>
                       <td>
                         <button
-                          className={`${btn} text-red-400`}
-                          onClick={() => {
-                            if (window.confirm(`Xóa ${u.email} và TOÀN BỘ dữ liệu của họ?`)) {
-                              act(() => deleteAdminUser(u.id), "Đã xóa tài khoản.");
-                            }
-                          }}
+                          className={btnDanger}
+                          onClick={() => removeUser(u)}
                         >
                           Xóa
                         </button>
@@ -196,17 +204,43 @@ export default function AdminPanel() {
             </tbody>
           </table>
         </div>
+        <ul className="md:hidden space-y-3">
+          {users.map((u) => (
+            <li key={u.id} className="bg-raised border border-line rounded-xl p-4">
+              <div className="flex items-start justify-between gap-3">
+                <p className="text-sm text-text break-all">{u.email}</p>
+                {u.role === "admin" && (
+                  <span className="text-xs text-gold font-semibold shrink-0">admin</span>
+                )}
+              </div>
+              <p className="text-xs text-muted mt-1">{u.reports} báo cáo</p>
+              {u.role !== "admin" && (
+                <div className="grid grid-cols-2 gap-2 mt-3">
+                  <button className={btn} onClick={() => toggleBot(u)}>
+                    {u.canRunBot ? "Đang cho phép chạy bot" : "Chưa cho phép chạy bot"}
+                  </button>
+                  <button className={btn} onClick={() => toggleLock(u)}>
+                    {u.disabled ? "Đã khóa" : "Hoạt động"}
+                  </button>
+                  <button className={`${btnDanger} col-span-2`} onClick={() => removeUser(u)}>
+                    Xóa tài khoản
+                  </button>
+                </div>
+              )}
+            </li>
+          ))}
+        </ul>
       </section>
 
       <section className={box}>
-        <h2 className="text-sm text-[#D4AF37] font-bold uppercase tracking-widest mb-1">
+        <h2 className="text-sm text-gold font-bold tracking-wide mb-1">
           API AI &amp; Email
         </h2>
-        <p className="text-[11px] text-gray-500 mb-4">
+        <p className="text-xs text-muted mb-4">
           Key không bao giờ hiển thị đầy đủ. Giá trị đặt ở đây ghi đè biến trên Render.
         </p>
         {!config.canEncrypt && (
-          <p className="text-xs text-amber-400 mb-3">
+          <p className="text-xs text-warn mb-3">
             Thêm biến CONFIG_SECRET trên Render (chuỗi ngẫu nhiên dài) để lưu được API key tại đây.
           </p>
         )}
