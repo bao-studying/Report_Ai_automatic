@@ -90,6 +90,16 @@ export const getStatus = async () => {
   return response.data;
 };
 
+export const sendOtp = async (data) => {
+  const response = await api.post("/api/auth/send-otp", data);
+  return response.data;
+};
+
+export const verifyOtp = async (data) => {
+  const response = await api.post("/api/auth/verify-otp", data);
+  return response.data;
+};
+
 export const loginUser = async ({ username, password }) => {
   credentials = { username, password };
   try {

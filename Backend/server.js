@@ -111,7 +111,10 @@ app.use(express.static(path.join(__dirname, "../frontend/dist")));
 // Public route
 app.get("/ping", (req, res) => res.send("pong"));
 
-// ── Protected API Routes ── (mọi route /api đều phải đăng nhập)
+// ── Public: đăng ký / đặt lại mật khẩu bằng OTP ──
+app.use("/api/auth", require("./routes/auth"));
+
+// ── Protected API Routes ── (mọi route /api còn lại đều phải đăng nhập)
 app.use("/api", authMiddleware);
 
 app.get("/api/reports" , async (_req, res) => {

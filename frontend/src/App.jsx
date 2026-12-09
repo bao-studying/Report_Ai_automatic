@@ -2,7 +2,6 @@ import React, { useEffect, useState, useRef, useMemo } from "react";
 import {
   getReports,
   getReportDetail,
-  loginUser,
   getCredentials,
   getStatus,
   logout,
@@ -10,6 +9,7 @@ import {
   updateBotSchedule,
   getApiBaseUrl,
 } from "./services/api";
+import AuthScreen from "./Component/AuthScreen";
 import { io } from "socket.io-client";
 import {
   TrendingUp,
@@ -28,7 +28,6 @@ import {
   Activity,
   Layers,
   Settings,
-  Lock,
   Play,
   Save,
   RefreshCw,
@@ -294,87 +293,10 @@ function TerminalConsole({ logs, isRunning }) {
   );
 }
 
-// ─── Login Screen ─────────────────────────────────────────────────────────────
-function LoginScreen({ onLogin }) {
-  const [username, setUsername] = useState("");
-  const [password, setPassword] = useState("");
-  const [loading, setLoading] = useState(false);
-
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    setLoading(true);
-    try {
-      await loginUser({ username, password });
-      onLogin();
-    } catch (err) {
-      alert(
-        err.response?.status === 401
-          ? "Sai tài khoản hoặc mật khẩu."
-          : "Không kết nối được máy chủ. Vui lòng thử lại.",
-      );
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  return (
-    <div className="min-h-screen bg-[#0A0A0A] flex flex-col items-center justify-center font-serif px-4">
-      <div className="w-full max-w-md bg-[#111] border border-[#D4AF37]/20 p-8 shadow-[0_0_30px_rgba(212,175,55,0.05)]">
-        <div className="text-center mb-8">
-          <Lock size={32} className="text-[#D4AF37] mx-auto mb-4" />
-          <h1 className="text-2xl font-bold tracking-[0.15em] text-[#D4AF37] uppercase">
-            FinSight <span className="font-light italic text-white">AI</span>
-          </h1>
-          <p className="text-xs text-gray-500 uppercase tracking-widest mt-2">
-            Hệ thống phân tích độc quyền
-          </p>
-        </div>
-
-        <form onSubmit={handleSubmit} className="space-y-5">
-          <div>
-            <label className="block text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-1.5">
-              Tài khoản
-            </label>
-            <input
-              type="text"
-              value={username}
-              onChange={(e) => setUsername(e.target.value)}
-              required
-              className="w-full bg-[#1a1a1a] border border-white/10 text-white px-4 py-2.5 text-sm focus:outline-none focus:border-[#D4AF37]/50 transition-colors"
-            />
-          </div>
-          <div>
-            <label className="block text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-1.5">
-              Mật khẩu
-            </label>
-            <input
-              type="password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              required
-              className="w-full bg-[#1a1a1a] border border-white/10 text-white px-4 py-2.5 text-sm focus:outline-none focus:border-[#D4AF37]/50 transition-colors"
-            />
-          </div>
-          <button
-            type="submit"
-            disabled={loading}
-            className="w-full bg-[#D4AF37] hover:bg-[#C5A028] text-black font-bold uppercase tracking-widest text-xs py-3 mt-4 flex justify-center items-center gap-2 transition-colors disabled:opacity-50"
-          >
-            {loading ? (
-              <RefreshCw className="animate-spin" size={14} />
-            ) : (
-              "Truy cập hệ thống"
-            )}
-          </button>
-        </form>
-      </div>
-    </div>
-  );
-}
-
 // ─── Main App ─────────────────────────────────────────────────────────────────
 export default function App() {
   const [isAuth, setIsAuth] = useState(() => Boolean(getCredentials()));
+  const [authMode, setAuthMode] = useState("login");
   const [reports, setReports] = useState([]);
   const [selectedReport, setSelectedReport] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -572,8 +494,19 @@ export default function App() {
     }
   };
 
+  const handleSignOut = (nextMode) => {
+    logout();
+    setAuthMode(nextMode);
+    setActiveTab("tong-quan");
+    setIsAuth(false);
+  };
+
   // ── Loading & Auth ──
-  if (!isAuth) return <LoginScreen onLogin={() => setIsAuth(true)} />;
+  if (!isAuth) {
+    return (
+      <AuthScreen initialMode={authMode} onLogin={() => setIsAuth(true)} />
+    );
+  }
 
   if (loading) {
     return (
@@ -754,6 +687,22 @@ export default function App() {
                   </div>
                 </div>
               </div>
+            </div>
+
+            {/* Tài khoản */}
+            <div className="bg-[#111] border border-white/10 p-6 flex flex-wrap gap-3">
+              <button
+                onClick={() => handleSignOut("reset")}
+                className="border border-[#D4AF37] text-[#D4AF37] px-6 py-2.5 text-xs font-bold uppercase tracking-widest hover:bg-[#D4AF37] hover:text-black transition-colors"
+              >
+                Đổi mật khẩu
+              </button>
+              <button
+                onClick={() => handleSignOut("login")}
+                className="border border-white/10 text-gray-300 px-6 py-2.5 text-xs font-bold uppercase tracking-widest hover:bg-white/10 transition-colors"
+              >
+                Đăng xuất
+              </button>
             </div>
 
             {/* Terminal Console (tích hợp trực tiếp từ code thứ 2) */}
