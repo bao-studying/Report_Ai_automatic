@@ -1,8 +1,6 @@
 const { GoogleGenerativeAI } = require("@google/generative-ai");
 const { normalizeInsights } = require("./utils/insights");
 
-const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
-
 const delay = (ms) => new Promise((res) => setTimeout(res, ms));
 
 // Danh sách các Model theo thứ tự ưu tiên (Waterfall Model)
@@ -44,7 +42,8 @@ async function analyzeMarketWithAI(newsData, modelIndex = 0, retryCount = 0) {
     `🧠 [Model: ${currentModelName}] Đang gửi ${newsData.length} bài báo để phân tích dòng tiền... (Retry: ${retryCount})`,
   );
 
-  // Khởi tạo model hiện tại
+  // Khởi tạo model hiện tại (đọc key mỗi lần vì admin có thể đổi lúc đang chạy)
+  const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
   const model = genAI.getGenerativeModel({
     model: currentModelName,
     generationConfig: {

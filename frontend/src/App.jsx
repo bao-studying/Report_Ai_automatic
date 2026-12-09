@@ -4,12 +4,14 @@ import {
   getReportDetail,
   getCredentials,
   getStatus,
+  getMe,
   logout,
   triggerBotManual,
   updateBotSchedule,
   getApiBaseUrl,
 } from "./services/api";
 import AuthScreen from "./Component/AuthScreen";
+import AdminPanel from "./Component/AdminPanel";
 import { io } from "socket.io-client";
 import {
   TrendingUp,
@@ -297,6 +299,7 @@ function TerminalConsole({ logs, isRunning }) {
 export default function App() {
   const [isAuth, setIsAuth] = useState(() => Boolean(getCredentials()));
   const [authMode, setAuthMode] = useState("login");
+  const [me, setMe] = useState(null);
   const [reports, setReports] = useState([]);
   const [selectedReport, setSelectedReport] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -404,6 +407,7 @@ export default function App() {
   useEffect(() => {
     if (!isAuth) return;
     socket.connect();
+    getMe().then(setMe).catch(() => {});
     getStatus()
       .then((s) => s.runTime && setScheduleTime(s.runTime))
       .catch(() => {});
@@ -498,6 +502,7 @@ export default function App() {
     logout();
     setAuthMode(nextMode);
     setActiveTab("tong-quan");
+    setMe(null);
     setIsAuth(false);
   };
 
@@ -556,6 +561,9 @@ export default function App() {
     },
     { id: "lich-su", label: "Lịch sử", icon: BookOpen, count: reports.length },
     { id: "dieu-khien", label: "Hệ thống", icon: Settings, count: undefined },
+    ...(me?.isAdmin
+      ? [{ id: "quan-tri", label: "Quản trị", icon: ShieldAlert, count: undefined }]
+      : []),
   ];
 
   return (
@@ -621,8 +629,15 @@ export default function App() {
         )}
 
         {/* TAB: ĐIỀU KHIỂN HỆ THỐNG (đã tích hợp TerminalConsole) */}
+        {activeTab === "quan-tri" && me?.isAdmin && <AdminPanel />}
+
         {activeTab === "dieu-khien" && (
           <div className="max-w-5xl mx-auto space-y-6">
+            {me && !me.canRunBot && (
+              <p className="text-xs text-amber-400 bg-[#111] border border-amber-400/30 p-4">
+                Tài khoản của bạn chưa được admin cho phép chạy bot. Bạn vẫn xem được báo cáo của mình.
+              </p>
+            )}
             {/* Control Panel */}
             <div className="bg-[#111] border border-white/10 p-6 relative overflow-hidden">
               <div className="absolute right-0 top-0 opacity-5 pointer-events-none">
@@ -643,7 +658,7 @@ export default function App() {
                   </p>
                   <button
                     onClick={handleTriggerBot}
-                    disabled={triggerLoading || isBotRunning}
+                    disabled={triggerLoading || isBotRunning || me?.canRunBot === false}
                     className="w-full bg-[#D4AF37] hover:bg-[#C5A028] text-black font-bold uppercase tracking-widest text-xs py-3 flex justify-center items-center gap-2 disabled:opacity-50 transition-colors"
                   >
                     {triggerLoading || isBotRunning ? (

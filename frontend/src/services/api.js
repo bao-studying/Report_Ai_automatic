@@ -115,4 +115,20 @@ export const loginUser = async ({ username, password }) => {
   }
 };
 
+
+
+// ==================== TÀI KHOẢN & QUẢN TRỊ ====================
+export const getMe = async () => (await api.get("/api/me")).data;
+export const getAdminUsers = async () => (await api.get("/api/admin/users")).data;
+export const updateAdminUser = async (id, data) =>
+  (await api.patch(`/api/admin/users/${id}`, data)).data;
+export const deleteAdminUser = async (id) =>
+  (await api.delete(`/api/admin/users/${id}`)).data;
+export const getAdminConfig = async () => (await api.get("/api/admin/config")).data;
+export const saveAdminConfig = async (key, value) =>
+  (await api.put(`/api/admin/config/${key}`, { value })).data;
+export const removeAdminConfig = async (key) =>
+  (await api.delete(`/api/admin/config/${key}`)).data;
+export const sendTestEmail = async () => (await api.post("/api/admin/test-email")).data;
+
 export default api;
