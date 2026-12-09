@@ -1,34 +1,32 @@
-// Gửi mail qua Gmail SMTP
-const nodemailer = require("nodemailer");
+// Gửi mail qua API HTTPS của Brevo (không dùng cổng SMTP)
+const axios = require("axios");
 
-let transporter = null;
+const BREVO_URL = "https://api.brevo.com/v3/smtp/email";
 
 const isMailConfigured = () =>
-  Boolean(process.env.GMAIL_USER && process.env.GMAIL_APP_PASSWORD);
-
-function getTransporter() {
-  transporter ??= nodemailer.createTransport({
-    service: "gmail",
-    auth: {
-      user: process.env.GMAIL_USER,
-      // Google hiển thị App Password có dấu cách, bỏ đi trước khi dùng
-      pass: process.env.GMAIL_APP_PASSWORD.replace(/\s/g, ""),
-    },
-    connectionTimeout: 10000,
-    greetingTimeout: 10000,
-    socketTimeout: 20000,
-  });
-  return transporter;
-}
+  Boolean(process.env.BREVO_API_KEY && process.env.SENDER_EMAIL);
 
 async function sendOtpMail(to, code, purpose) {
   const action = purpose === "register" ? "đăng ký tài khoản" : "đặt lại mật khẩu";
-  await getTransporter().sendMail({
-    from: `"FinSight AI" <${process.env.GMAIL_USER}>`,
-    to,
-    subject: `${code} là mã xác thực FinSight AI`,
-    text: `Mã ${action} của bạn: ${code}\nMã có hiệu lực trong 5 phút.\nNếu bạn không yêu cầu, hãy bỏ qua email này.`,
-  });
+  try {
+    await axios.post(
+      BREVO_URL,
+      {
+        sender: { name: "FinSight AI", email: process.env.SENDER_EMAIL },
+        to: [{ email: to }],
+        subject: `${code} là mã xác thực FinSight AI`,
+        textContent: `Mã ${action} của bạn: ${code}\nMã có hiệu lực trong 5 phút.\nNếu bạn không yêu cầu, hãy bỏ qua email này.`,
+      },
+      {
+        headers: { "api-key": process.env.BREVO_API_KEY, accept: "application/json" },
+        timeout: 15000,
+      },
+    );
+  } catch (err) {
+    // Chỉ giữ lý do Brevo trả về, không để lộ header chứa API key
+    const reason = err.response?.data?.message || err.message;
+    throw new Error(`Brevo ${err.response?.status || ""}: ${reason}`);
+  }
 }
 
 module.exports = { isMailConfigured, sendOtpMail };

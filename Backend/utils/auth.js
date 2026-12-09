@@ -12,7 +12,7 @@ const hasEnvAdmin = () =>
 function assertAuthConfig() {
   if (!hasEnvAdmin() && !isMailConfigured()) {
     console.error(
-      "🔥 Cần ADMIN_USER + ADMIN_PASS hoặc GMAIL_USER + GMAIL_APP_PASSWORD trong .env (hoặc Environment trên Render).",
+      "🔥 Cần ADMIN_USER + ADMIN_PASS hoặc BREVO_API_KEY + SENDER_EMAIL trong .env (hoặc Environment trên Render).",
     );
     process.exit(1);
   }
