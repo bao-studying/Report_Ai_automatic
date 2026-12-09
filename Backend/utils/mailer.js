@@ -12,13 +12,13 @@ async function sendOtpMail(to, code, purpose) {
     await axios.post(
       BREVO_URL,
       {
-        sender: { name: "FinSight AI", email: process.env.SENDER_EMAIL },
+        sender: { name: "FinSight AI", email: process.env.SENDER_EMAIL.trim() },
         to: [{ email: to }],
         subject: `${code} là mã xác thực FinSight AI`,
         textContent: `Mã ${action} của bạn: ${code}\nMã có hiệu lực trong 5 phút.\nNếu bạn không yêu cầu, hãy bỏ qua email này.`,
       },
       {
-        headers: { "api-key": process.env.BREVO_API_KEY, accept: "application/json" },
+        headers: { "api-key": process.env.BREVO_API_KEY.trim(), accept: "application/json" },
         timeout: 15000,
       },
     );
