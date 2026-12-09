@@ -8,6 +8,8 @@ import {
   removeAdminConfig,
   sendTestEmail,
 } from "../services/api";
+import { Users, Lock } from "lucide-react";
+import DrillIn from "./DrillIn";
 
 const LABELS = {
   GEMINI_API_KEY: "Gemini API key",
@@ -138,18 +140,8 @@ export default function AdminPanel() {
     }
   };
 
-  return (
-    <div className="max-w-5xl mx-auto space-y-4 sm:space-y-6">
-      {message && (
-        <p role="alert" className={`text-sm ${message.error ? "text-neg" : "text-pos"}`}>
-          {message.text}
-        </p>
-      )}
-
-      <section className={box}>
-        <h2 className="text-sm text-gold font-bold tracking-wide mb-4">
-          Tài khoản ({users.length})
-        </h2>
+  const usersContent = (
+    <div className={box}>
         <div className="hidden md:block overflow-x-auto">
           <table className="w-full text-xs text-left">
             <thead className="text-muted tracking-wide text-[11px]">
@@ -230,12 +222,11 @@ export default function AdminPanel() {
             </li>
           ))}
         </ul>
-      </section>
+    </div>
+  );
 
-      <section className={box}>
-        <h2 className="text-sm text-gold font-bold tracking-wide mb-1">
-          API AI &amp; Email
-        </h2>
+  const configContent = (
+    <div className={box}>
         <p className="text-xs text-muted mb-4">
           Key không bao giờ hiển thị đầy đủ. Giá trị đặt ở đây ghi đè biến trên Render.
         </p>
@@ -256,7 +247,40 @@ export default function AdminPanel() {
         >
           Gửi mail thử cho tôi
         </button>
-      </section>
+    </div>
+  );
+
+  const configured = config.items.filter((i) => i.source !== "none").length;
+
+  return (
+    <div className="max-w-3xl mx-auto space-y-4">
+      {message && (
+        <p role="alert" className={`text-sm ${message.error ? "text-neg" : "text-pos"}`}>
+          {message.text}
+        </p>
+      )}
+
+      <DrillIn
+        title="Quản trị"
+        sections={[
+          {
+            id: "users",
+            icon: Users,
+            label: "Tài khoản người dùng",
+            hint: `${users.length} tài khoản`,
+            content: usersContent,
+          },
+          {
+            id: "config",
+            icon: Lock,
+            label: "API AI & Email",
+            hint: config.items.length
+              ? `${configured}/${config.items.length} mục đã cấu hình`
+              : "Key và email gửi mã",
+            content: configContent,
+          },
+        ]}
+      />
     </div>
   );
 }

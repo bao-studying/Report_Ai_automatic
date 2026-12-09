@@ -12,6 +12,7 @@ import {
 } from "./services/api";
 import AuthScreen from "./Component/AuthScreen";
 import AdminPanel from "./Component/AdminPanel";
+import DrillIn from "./Component/DrillIn";
 import { io } from "socket.io-client";
 import {
   TrendingUp,
@@ -33,6 +34,10 @@ import {
   Play,
   Save,
   RefreshCw,
+  Menu,
+  X,
+  LogOut,
+  User,
 } from "lucide-react";
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
@@ -324,6 +329,7 @@ export default function App() {
   const [detailLoading, setDetailLoading] = useState(false);
   const [error, setError] = useState(null);
   const [activeTab, setActiveTab] = useState("tong-quan");
+  const [menuOpen, setMenuOpen] = useState(false);
 
   const [logs, setLogs] = useState([]);
   const [isBotRunning, setIsBotRunning] = useState(false);
@@ -436,6 +442,19 @@ export default function App() {
   useEffect(() => {
     if (isAuth) fetchData();
   }, [isAuth]);
+
+  // ─── Menu 3 gạch: Esc để đóng, khóa cuộn nền khi đang mở ──────────────────
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onKey = (e) => e.key === "Escape" && setMenuOpen(false);
+    document.addEventListener("keydown", onKey);
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.body.style.overflow = prevOverflow;
+    };
+  }, [menuOpen]);
 
   const fetchData = async () => {
     try {
@@ -562,7 +581,7 @@ export default function App() {
 
   const hiddenSignals = ensureArray(systemThinking.hidden_signals);
 
-  const TABS = [
+  const MAIN_TABS = [
     { id: "tong-quan", label: "Tổng quan", icon: Activity, count: undefined },
     { id: "co-hoi", label: "Cơ hội", icon: Target, count: cashflowBPs.length },
     {
@@ -578,26 +597,61 @@ export default function App() {
       count: rawArticles.length,
     },
     { id: "lich-su", label: "Lịch sử", icon: BookOpen, count: reports.length },
-    { id: "dieu-khien", label: "Hệ thống", icon: Settings, count: undefined },
-    ...(me?.isAdmin
-      ? [{ id: "quan-tri", label: "Quản trị", icon: ShieldAlert, count: undefined }]
-      : []),
   ];
 
+  // Hệ thống và Quản trị nằm trong menu 3 gạch (góc trên bên trái)
+  const menuItems = [
+    {
+      id: "dieu-khien",
+      label: "Hệ thống",
+      hint: "Bot, lịch chạy, nhật ký, tài khoản",
+      icon: Settings,
+    },
+    ...(me?.isAdmin
+      ? [
+          {
+            id: "quan-tri",
+            label: "Quản trị",
+            hint: "Người dùng, API AI và email",
+            icon: ShieldAlert,
+          },
+        ]
+      : []),
+  ];
+  const menuActive = menuItems.some((m) => m.id === activeTab);
+
+  const goTab = (id) => {
+    setActiveTab(id);
+    setMenuOpen(false);
+    window.scrollTo({ top: 0 });
+  };
+
   return (
-    <div className="min-h-dvh bg-ink text-text font-sans pb-safe">
+    <div className="min-h-dvh bg-ink text-text font-sans pb-[calc(4.5rem+env(safe-area-inset-bottom))] md:pb-safe">
       {/* HEADER */}
       <header className="sticky top-0 z-50 bg-ink/95 backdrop-blur-md border-b border-gold/20 pt-[env(safe-area-inset-top)]">
         <div className="max-w-[1400px] mx-auto px-4 sm:px-6">
           <div className="flex items-center justify-between gap-3 py-3 border-b border-line/60">
-            <div className="shrink-0">
-              <h1 className="font-display text-lg sm:text-xl font-bold tracking-[0.12em] text-gold uppercase">
-                FinSight{" "}
-                <span className="font-normal italic text-text">AI</span>
-              </h1>
-              <p className="text-[11px] text-faint tracking-wide">
-                Daily Market Intelligence
-              </p>
+            <div className="flex items-center gap-1 shrink-0 -ml-2">
+              <button
+                type="button"
+                onClick={() => setMenuOpen(true)}
+                aria-label="Mở menu"
+                aria-haspopup="dialog"
+                aria-expanded={menuOpen}
+                className={`size-11 shrink-0 rounded-full flex items-center justify-center transition-colors ${menuActive ? "text-gold bg-gold/15" : "text-text hover:bg-raised"}`}
+              >
+                <Menu size={22} />
+              </button>
+              <div>
+                <h1 className="font-display text-base sm:text-xl font-bold tracking-[0.12em] text-gold uppercase">
+                  FinSight{" "}
+                  <span className="font-normal italic text-text">AI</span>
+                </h1>
+                <p className="text-[11px] text-faint tracking-wide">
+                  Daily Market Intelligence
+                </p>
+              </div>
             </div>
             <div className="text-right min-w-0">
               {selectedReport ? (
@@ -606,7 +660,7 @@ export default function App() {
                     className={`text-xs font-semibold ${sentiment.color} flex items-center gap-1.5 justify-end min-w-0`}
                   >
                     <span aria-hidden="true">{sentiment.emoji}</span>
-                    <span className="truncate max-w-[42vw] sm:max-w-[240px]">
+                    <span className="truncate max-w-[30vw] sm:max-w-[240px]">
                       {systemThinking.market_sentiment_macro ||
                         "Đang phân tích..."}
                     </span>
@@ -641,13 +695,13 @@ export default function App() {
           <div
             role="tablist"
             aria-label="Điều hướng chính"
-            className="flex gap-1.5 overflow-x-auto scrollbar-none max-sm:fade-x -mx-4 px-4 sm:mx-0 sm:px-0 py-2"
+            className="hidden md:flex gap-1.5 py-2"
           >
-            {TABS.map((t) => (
+            {MAIN_TABS.map((t) => (
               <TabBtn
                 key={t.id}
                 active={activeTab === t.id}
-                onClick={() => setActiveTab(t.id)}
+                onClick={() => goTab(t.id)}
                 icon={t.icon}
                 label={t.label}
                 count={t.count}
@@ -669,111 +723,121 @@ export default function App() {
         {activeTab === "quan-tri" && me?.isAdmin && <AdminPanel />}
 
         {activeTab === "dieu-khien" && (
-          <div className="max-w-5xl mx-auto space-y-6">
+          <div className="max-w-2xl mx-auto space-y-4">
             {me && !me.canRunBot && (
               <p className="text-sm text-warn bg-surface border border-warn/30 p-4 rounded-xl">
                 Tài khoản của bạn chưa được admin cho phép chạy bot. Bạn vẫn xem được báo cáo của mình.
               </p>
             )}
-            {/* Control Panel */}
-            <div className="bg-surface border border-line p-4 sm:p-6 rounded-2xl relative overflow-hidden">
-              <div className="absolute right-0 top-0 opacity-5 pointer-events-none">
-                <Settings size={150} />
-              </div>
-              <h2 className="text-sm text-gold font-bold tracking-wide mb-6 flex items-center gap-2">
-                <Settings size={16} /> Bảng Điều Khiển Bot AI
-              </h2>
-
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                {/* Trigger Manual */}
-                <div className="space-y-4 bg-raised p-4 sm:p-5 border border-line/60 rounded-xl">
-                  <h3 className="text-xs font-bold text-text tracking-wide">
-                    Kích hoạt tức thì
-                  </h3>
-                  <p className="text-xs text-muted">
-                    Ép buộc Bot chạy quét và phân tích ngay lập tức.
-                  </p>
-                  <button
-                    onClick={handleTriggerBot}
-                    disabled={triggerLoading || isBotRunning || me?.canRunBot === false}
-                    className="w-full min-h-11 rounded-xl bg-gold hover:bg-gold-hover text-on-gold font-semibold text-sm py-3 flex justify-center items-center gap-2 disabled:opacity-50 transition-colors"
-                  >
-                    {triggerLoading || isBotRunning ? (
-                      <RefreshCw size={14} className="animate-spin" />
-                    ) : (
-                      <Play size={14} fill="currentColor" />
-                    )}
-                    {triggerLoading || isBotRunning
-                      ? "Đang chạy Bot..."
-                      : "Khởi chạy Bot ngay"}
-                  </button>
-                </div>
-
-                {/* Schedule Setting */}
-                <div className="space-y-4 bg-raised p-4 sm:p-5 border border-line/60 rounded-xl">
-                  <h3 className="text-xs font-bold text-text tracking-wide">
-                    Cấu hình tự động
-                  </h3>
-                  <p className="text-xs text-muted">
-                    Chọn thời gian Bot tự động chạy mỗi ngày.
-                  </p>
-                  <div className="flex items-center gap-3">
-                    <input
-                      type="time"
-                      value={scheduleTime}
-                      onChange={(e) => setScheduleTime(e.target.value)}
-                      className="flex-1 min-w-0 min-h-11 rounded-xl bg-surface border border-line text-text px-4 py-2 text-base sm:text-sm focus:outline-none focus:border-gold/60"
-                    />
-                    <button
-                      onClick={handleSaveSchedule}
-                      disabled={saveScheduleLoading}
-                      className="min-h-11 rounded-xl bg-surface hover:bg-line border border-line text-text font-semibold text-sm px-5 py-2.5 flex items-center gap-2 transition-colors disabled:opacity-50"
-                    >
-                      {saveScheduleLoading ? (
-                        <RefreshCw size={14} className="animate-spin" />
-                      ) : (
-                        <Save size={14} />
-                      )}
-                      Lưu
-                    </button>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            {/* Tài khoản */}
-            <div className="bg-surface border border-line p-4 sm:p-6 rounded-2xl grid grid-cols-1 sm:flex sm:flex-wrap gap-3">
-              <button
-                onClick={() => handleSignOut("reset")}
-                className="min-h-11 rounded-xl border border-gold/60 text-gold px-6 py-2.5 text-sm font-semibold hover:bg-gold hover:text-on-gold transition-colors"
-              >
-                Đổi mật khẩu
-              </button>
-              <button
-                onClick={() => handleSignOut("login")}
-                className="min-h-11 rounded-xl border border-line text-text px-6 py-2.5 text-sm font-semibold hover:bg-raised transition-colors"
-              >
-                Đăng xuất
-              </button>
-            </div>
-
-            {/* Terminal Console (tích hợp trực tiếp từ code thứ 2) */}
-            <div className="bg-surface border border-line p-4 sm:p-6 rounded-2xl">
-              <h2 className="text-sm text-gold font-bold tracking-wide mb-4 flex items-center gap-2">
-                <Activity size={16} /> Live Terminal Log
-              </h2>
-              <TerminalConsole
-                logs={logs}
-                isRunning={isBotRunning}
-                selectedReport={selectedReport}
-              />
-            </div>
+            <DrillIn
+              title="Hệ thống"
+              sections={[
+                {
+                  id: "bot",
+                  icon: Play,
+                  label: "Kích hoạt Bot",
+                  hint: isBotRunning
+                    ? "Bot đang chạy..."
+                    : "Chạy quét và phân tích ngay",
+                  content: (
+                    <div className="bg-surface border border-line rounded-2xl p-4 sm:p-5 space-y-4">
+                      <p className="text-sm text-muted">
+                        Ép buộc Bot chạy quét và phân tích ngay lập tức.
+                      </p>
+                      <button
+                        onClick={handleTriggerBot}
+                        disabled={triggerLoading || isBotRunning || me?.canRunBot === false}
+                        className="w-full min-h-11 rounded-xl bg-gold hover:bg-gold-hover text-on-gold font-semibold text-sm py-3 flex justify-center items-center gap-2 disabled:opacity-50 transition-colors"
+                      >
+                        {triggerLoading || isBotRunning ? (
+                          <RefreshCw size={14} className="animate-spin" />
+                        ) : (
+                          <Play size={14} fill="currentColor" />
+                        )}
+                        {triggerLoading || isBotRunning
+                          ? "Đang chạy Bot..."
+                          : "Khởi chạy Bot ngay"}
+                      </button>
+                    </div>
+                  ),
+                },
+                {
+                  id: "schedule",
+                  icon: Clock,
+                  label: "Lịch chạy tự động",
+                  hint: `Mỗi ngày lúc ${scheduleTime} (giờ Việt Nam)`,
+                  content: (
+                    <div className="bg-surface border border-line rounded-2xl p-4 sm:p-5 space-y-4">
+                      <p className="text-sm text-muted">
+                        Chọn thời gian Bot tự động chạy mỗi ngày.
+                      </p>
+                      <div className="flex items-center gap-3">
+                        <input
+                          type="time"
+                          value={scheduleTime}
+                          onChange={(e) => setScheduleTime(e.target.value)}
+                          className="flex-1 min-w-0 min-h-11 rounded-xl bg-raised border border-line text-text px-4 py-2 text-base sm:text-sm focus:outline-none focus:border-gold/60"
+                        />
+                        <button
+                          onClick={handleSaveSchedule}
+                          disabled={saveScheduleLoading}
+                          className="min-h-11 rounded-xl bg-raised hover:bg-line border border-line text-text font-semibold text-sm px-5 py-2.5 flex items-center gap-2 transition-colors disabled:opacity-50"
+                        >
+                          {saveScheduleLoading ? (
+                            <RefreshCw size={14} className="animate-spin" />
+                          ) : (
+                            <Save size={14} />
+                          )}
+                          Lưu
+                        </button>
+                      </div>
+                    </div>
+                  ),
+                },
+                {
+                  id: "log",
+                  icon: Activity,
+                  label: "Nhật ký Bot",
+                  hint: logs.length
+                    ? `${logs.length} dòng nhật ký`
+                    : "Chưa có hoạt động",
+                  content: (
+                    <div className="bg-surface border border-line rounded-2xl p-4 sm:p-5">
+                      <TerminalConsole logs={logs} isRunning={isBotRunning} />
+                    </div>
+                  ),
+                },
+                {
+                  id: "account",
+                  icon: User,
+                  label: "Tài khoản",
+                  hint: "Đổi mật khẩu, đăng xuất",
+                  content: (
+                    <div className="bg-surface border border-line rounded-2xl p-4 sm:p-5 grid grid-cols-1 sm:flex sm:flex-wrap gap-3">
+                      <button
+                        onClick={() => handleSignOut("reset")}
+                        className="min-h-11 rounded-xl border border-gold/60 text-gold px-6 py-2.5 text-sm font-semibold hover:bg-gold hover:text-on-gold transition-colors"
+                      >
+                        Đổi mật khẩu
+                      </button>
+                      <button
+                        onClick={() => handleSignOut("login")}
+                        className="min-h-11 rounded-xl border border-line text-text px-6 py-2.5 text-sm font-semibold hover:bg-raised transition-colors"
+                      >
+                        Đăng xuất
+                      </button>
+                    </div>
+                  ),
+                },
+              ]}
+            />
           </div>
         )}
 
         {/* Empty State */}
         {!selectedReport &&
           activeTab !== "dieu-khien" &&
+          activeTab !== "quan-tri" &&
           activeTab !== "lich-su" && (
             <div className="bg-surface border border-dashed border-line px-5 py-10 sm:p-12 text-center rounded-2xl">
               <ShieldAlert
@@ -1033,6 +1097,119 @@ export default function App() {
           </div>
         )}
       </main>
+
+      {/* THANH ĐIỀU HƯỚNG DƯỚI CÙNG (mobile) — chỉ icon, cố định */}
+      <nav
+        aria-label="Điều hướng chính"
+        className="md:hidden fixed bottom-0 inset-x-0 z-50 bg-ink/95 backdrop-blur-md border-t border-line pb-[env(safe-area-inset-bottom)]"
+      >
+        <div role="tablist" className="grid grid-cols-5 max-w-lg mx-auto">
+          {MAIN_TABS.map((t) => {
+            const Icon = t.icon;
+            const active = activeTab === t.id;
+            return (
+              <button
+                key={t.id}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                aria-label={t.label}
+                title={t.label}
+                onClick={() => goTab(t.id)}
+                className={`relative h-14 flex items-center justify-center transition-colors ${active ? "text-gold" : "text-muted active:text-text"}`}
+              >
+                <span
+                  aria-hidden="true"
+                  className={`absolute top-0 h-0.5 w-10 rounded-full bg-gold transition-opacity ${active ? "opacity-100" : "opacity-0"}`}
+                />
+                <Icon
+                  size={24}
+                  strokeWidth={active ? 2.4 : 1.8}
+                  aria-hidden="true"
+                />
+              </button>
+            );
+          })}
+        </div>
+      </nav>
+
+      {/* MENU 3 GẠCH — trượt từ trái, chứa Hệ thống / Quản trị */}
+      {menuOpen && (
+        <div
+          className="fixed inset-0 z-[60]"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Menu"
+        >
+          <button
+            type="button"
+            aria-label="Đóng menu"
+            onClick={() => setMenuOpen(false)}
+            className="fade-in absolute inset-0 bg-black/60 cursor-default"
+          />
+          <aside className="drawer-in absolute inset-y-0 left-0 w-[86%] max-w-sm bg-surface border-r border-line flex flex-col pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]">
+            <div className="flex items-center justify-between px-4 h-14 border-b border-line/60">
+              <span className="font-display text-lg font-bold tracking-[0.12em] text-gold uppercase">
+                Menu
+              </span>
+              <button
+                type="button"
+                autoFocus
+                onClick={() => setMenuOpen(false)}
+                aria-label="Đóng menu"
+                className="size-11 -mr-2 rounded-full flex items-center justify-center text-text hover:bg-raised transition-colors"
+              >
+                <X size={22} />
+              </button>
+            </div>
+            <div className="flex-1 overflow-y-auto p-3 space-y-1">
+              {menuItems.map((m) => {
+                const Icon = m.icon;
+                const active = activeTab === m.id;
+                return (
+                  <button
+                    key={m.id}
+                    type="button"
+                    onClick={() => goTab(m.id)}
+                    className={`w-full min-h-16 flex items-center gap-3 px-3 py-2 rounded-xl text-left transition-colors ${active ? "bg-gold/15" : "hover:bg-raised"}`}
+                  >
+                    <span
+                      className={`size-11 shrink-0 rounded-full flex items-center justify-center ${active ? "bg-gold text-on-gold" : "bg-raised text-gold"}`}
+                    >
+                      <Icon size={20} aria-hidden="true" />
+                    </span>
+                    <span className="min-w-0">
+                      <span
+                        className={`block text-sm font-semibold ${active ? "text-gold" : "text-text"}`}
+                      >
+                        {m.label}
+                      </span>
+                      <span className="block text-xs text-muted truncate mt-0.5">
+                        {m.hint}
+                      </span>
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+            <div className="p-3 border-t border-line/60">
+              <button
+                type="button"
+                onClick={() => {
+                  setMenuOpen(false);
+                  handleSignOut("login");
+                }}
+                className="w-full min-h-12 flex items-center gap-3 px-3 rounded-xl text-sm font-semibold text-neg hover:bg-raised transition-colors"
+              >
+                <span className="size-11 shrink-0 rounded-full bg-raised flex items-center justify-center">
+                  <LogOut size={20} aria-hidden="true" />
+                </span>
+                Đăng xuất
+              </button>
+            </div>
+          </aside>
+        </div>
+      )}
     </div>
   );
 }

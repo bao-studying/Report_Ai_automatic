@@ -67,6 +67,56 @@ body {
   padding-bottom: max(1.5rem, env(safe-area-inset-bottom));
 }
 
+/* Chuyển cảnh kiểu "trượt sang": danh sách ⇄ nội dung chi tiết, và menu trượt từ trái */
+@keyframes slide-in-right {
+  from {
+    opacity: 0;
+    transform: translateX(28px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes slide-in-left {
+  from {
+    opacity: 0;
+    transform: translateX(-28px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes drawer-in {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: none;
+  }
+}
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@utility slide-in-right {
+  animation: slide-in-right 0.22s ease-out both;
+}
+@utility slide-in-left {
+  animation: slide-in-left 0.22s ease-out both;
+}
+@utility drawer-in {
+  animation: drawer-in 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@utility fade-in {
+  animation: fade-in 0.2s ease-out both;
+}
+
 :focus-visible {
   outline: 2px solid var(--color-gold);
   outline-offset: 2px;
