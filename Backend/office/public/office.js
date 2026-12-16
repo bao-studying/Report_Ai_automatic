@@ -1,4 +1,6 @@
 // Văn phòng pixel: hình và bản đồ từ pixel-agents (xem pixel/CREDITS.txt).
+import { createBoss } from './boss.js';
+
 const T = 16;
 const W = 20 * T;
 const H = 12 * T;
@@ -33,7 +35,7 @@ const load = (name) =>
     image.src = `pixel/${name}.png`;
   });
 
-export function officeScene(canvas, onPick) {
+export function officeScene(canvas, onPick, onAct = onPick) {
   canvas.width = W * SCALE;
   canvas.height = H * SCALE;
   const g = canvas.getContext('2d');
@@ -41,6 +43,8 @@ export function officeScene(canvas, onPick) {
   let actors = {};
   let internBusy = false;
   const drawn = {}; // vị trí nhân vật ở khung hình cuối, để bấm trúng
+  let boss;
+  let near; // vai đứng gần Boss nhất
 
   function sprite(image, x, y, flip = false, sx = 0, sy = 0, w = image.width, h = image.height) {
     g.save();
@@ -84,7 +88,10 @@ export function officeScene(canvas, onPick) {
   }
 
   function start(images, scene) {
+    let last;
     function draw(time) {
+      const moving = boss.step(Math.min(0.05, (time - (last ?? time)) / 1000));
+      last = time;
       g.imageSmoothingEnabled = false;
       g.clearRect(0, 0, canvas.width, canvas.height);
       sprite(images.bg, 0, 0);
@@ -107,6 +114,18 @@ export function officeScene(canvas, onPick) {
             sprite(images[`char_${id}`], x - 8, y - 30, p.dir === 'left', p.frame * 16, row * 32, 16, 32),
         });
       }
+      const [bx, by] = boss.pos;
+      const bossFrame = moving ? [0, 1, 2, 1][Math.floor(time / 130) % 4] : 1;
+      layers.push({
+        z: by + 2,
+        paint: () =>
+          sprite(images.char_boss, bx - 8, by - 30, boss.dir === 'left', bossFrame * 16,
+            ROW[boss.dir === 'left' ? 'right' : boss.dir] * 32, 16, 32),
+      });
+      near = poses
+        .map(([id, p]) => ({ id, far: Math.hypot(p.pos[0] - bx, p.pos[1] - by) }))
+        .filter((o) => o.id !== 'tt' && o.far < 30)
+        .sort((a, b) => a.far - b.far)[0]?.id;
       layers.sort((a, b) => a.z - b.z).forEach((layer) => layer.paint());
       // Nhãn vẽ sau cùng để không bị đồ đạc che.
       for (const [id, p] of poses) {
@@ -117,21 +136,25 @@ export function officeScene(canvas, onPick) {
         if (task) label(task.length > 18 ? `${task.slice(0, 17)}…` : task, x, y - 34, '#c9d4ff');
         if (p.state === 'help') label('! cần bạn', x, y - (task ? 41 : 34), '#ffb4a9');
       }
+      label('Boss (bạn)', bx, by - 27, '#ffd76a');
+      if (near) label(`Enter: giao việc ${NAMES[near]}`, bx, by + 9, '#ffd76a');
       requestAnimationFrame(draw);
     }
     requestAnimationFrame(draw);
   }
 
-  fetch('pixel/scene.json')
-    .then((res) => res.json())
-    .then(async (scene) => {
+  const json = (name) => fetch(`pixel/${name}.json`).then((res) => res.json());
+  Promise.all([json('scene'), json('walk')])
+    .then(async ([scene, walk]) => {
       const names = new Set([
         'bg',
         ...scene.map((item) => item.img),
         ...IDS.map((id) => `char_${id}`),
+        'char_boss',
         ...[1, 2, 3].map((n) => `PC_FRONT_ON_${n}`),
       ]);
       const images = Object.fromEntries(await Promise.all([...names].map(async (n) => [n, await load(n)])));
+      boss = createBoss(walk, at(5, 15).map((v, i) => (i ? v - 2 : v)));
       start(images, scene);
     })
     .catch((error) => {
@@ -140,15 +163,29 @@ export function officeScene(canvas, onPick) {
       g.fillText(error.message, 20, 40);
     });
 
+  // Bấm vào nhân vật để mở việc của họ, bấm vào sàn để Boss đi tới.
   canvas.addEventListener('click', (event) => {
+    canvas.focus({ preventScroll: true });
     const rect = canvas.getBoundingClientRect();
     const x = ((event.clientX - rect.left) * W) / rect.width;
     const y = ((event.clientY - rect.top) * H) / rect.height;
     const hit = Object.entries(drawn).find(
-      ([id, [px, py]]) => id !== 'tt' && Math.abs(px - x) < 12 && y > py - 32 && y < py + 4,
+      ([id, [px, py]]) => id !== 'tt' && Math.abs(px - x) < 9 && y > py - 30 && y < py + 2,
     );
     if (hit) onPick(hit[0]);
+    else boss?.walkTo(x, y);
   });
+  // Phím chỉ có tác dụng khi khung văn phòng đang được chọn, để không cản việc gõ chữ.
+  canvas.tabIndex = 0;
+  canvas.addEventListener('keydown', (event) => {
+    if ((event.code === 'Enter' || event.code === 'KeyE') && near) {
+      if (!event.repeat) onAct(near);
+    }
+    else if (!boss?.press(event.code)) return;
+    event.preventDefault();
+  });
+  canvas.addEventListener('keyup', (event) => boss?.release(event.code));
+  canvas.addEventListener('blur', () => boss?.stop());
 
   return {
     update(next) { actors = next; },
