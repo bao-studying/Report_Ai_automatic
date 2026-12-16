@@ -232,7 +232,12 @@ async function refresh() {
   render();
 }
 
-const scene = officeScene($('#office'), (id) => $(`#role-${id}`)?.focus());
+const scene = officeScene(
+  $('#office'),
+  (id) => $(`#role-${id}`)?.focus(),
+  // Boss nhấn Enter: mở luôn phiếu giao việc (nút đầu tiên trên thẻ của vai).
+  (id) => $(`#role-${id} button`)?.click(),
+);
 
 for (const node of document.querySelectorAll('[data-job]')) {
   node.onclick = async () => {

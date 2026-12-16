@@ -10,7 +10,7 @@ h2 { font-size: 1.1rem; margin: 24px 0 8px; }
 h3 { font-size: .95rem; margin: 0 0 8px; }
 #banner { color: var(--accent); }
 .error { color: #ff8f87; }
-canvas { width: 100%; image-rendering: pixelated; border: 2px solid var(--line); border-radius: 8px; margin-top: 12px; cursor: pointer; }
+canvas { width: 100%; image-rendering: pixelated; background: #14161f; border: 2px solid var(--line); border-radius: 8px; margin-top: 12px; cursor: pointer; }
 .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 8px; margin-top: 8px; }
 article, .column, fieldset { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 10px; }
 article:focus { border-color: var(--accent); }
