@@ -13,6 +13,9 @@ import DrillIn from "./DrillIn";
 import { toast } from "../utils/toast";
 
 const LABELS = {
+  NOTION_TOKEN: "Notion token (văn phòng)",
+  NOTION_DATA_SOURCE_ID: "ID bảng Tasks trong Notion",
+  GITHUB_TOKEN: "GitHub token chỉ đọc (văn phòng)",
   GEMINI_API_KEY: "Gemini API key",
   TAVILY_API_KEY: "Tavily API key",
   EXA_API_KEY: "Exa API key",

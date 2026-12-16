@@ -1,0 +1,154 @@
+// API văn phòng agent, gắn tại /api/office. server.js đã bắt đăng nhập và quyền admin.
+const express = require("express");
+
+const config = require("../utils/config");
+const { fetchNewsWithFallback } = require("../search-service");
+const { sendTelegramText, isTelegramConfigured } = require("../utils/telegram");
+const { githubStatus } = require("./github");
+const { interns, JOBS } = require("./interns");
+const { mockStore } = require("./mock");
+const { notionStore, createTasksDatabase } = require("./notion");
+const { coordinatorPacket, rolePacket, COORDINATOR_MODES } = require("./packet");
+const { CATEGORIES, ROLES, STATUSES, nextTask, progress, unmetDeps } = require("./rules");
+
+const fail = (status, message) => Object.assign(new Error(message), { status });
+
+function officeRouter(deps = {}) {
+  const router = express.Router();
+  const mock = mockStore();
+  const search = deps.search ?? fetchNewsWithFallback;
+  const notify = deps.notify ?? sendTelegramText;
+
+  // Đọc process.env ở mỗi lần gọi vì admin có thể đổi key trên web lúc đang chạy.
+  const repo = () => process.env.GITHUB_REPO || "bao-studying/GAME_Detective";
+  const staff = () =>
+    deps.interns ??
+    interns({
+      apiKey: process.env.GEMINI_API_KEY,
+      models: process.env.GEMINI_MODELS ? process.env.GEMINI_MODELS.split(",").map((s) => s.trim()) : undefined,
+    });
+
+  let cache = { key: "", at: 0, tasks: null };
+  let github = { key: "", status: null };
+
+  function store() {
+    if (deps.store) return deps.store;
+    const { NOTION_TOKEN: token, NOTION_DATA_SOURCE_ID: dataSourceId } = process.env;
+    return token && dataSourceId ? notionStore({ token, dataSourceId }) : mock;
+  }
+
+  async function tasks() {
+    const key = `${process.env.NOTION_TOKEN}|${process.env.NOTION_DATA_SOURCE_ID}`;
+    if (!cache.tasks || cache.key !== key || Date.now() - cache.at > 20000) {
+      cache = { key, at: Date.now(), tasks: await store().listTasks() };
+    }
+    return cache.tasks;
+  }
+
+  const task = async (id) => {
+    const found = await store().getTask(String(id));
+    if (!found) throw fail(404, "Không thấy task");
+    return found;
+  };
+
+  const handle = (fn) => async (req, res) => {
+    try {
+      res.set("Cache-Control", "no-store").json(await fn(req.body ?? {}, req.query));
+    } catch (err) {
+      if (!err.status) console.error("❌ office:", err.message);
+      res.status(err.status ?? 502).json({ error: err.message });
+    }
+  };
+
+  router.get("/board", handle(async () => {
+    const list = await tasks();
+    return {
+      demo: store().demo,
+      interns: staff().ready,
+      telegram: isTelegramConfigured(),
+      canSetup: Boolean(process.env.NOTION_TOKEN) && !process.env.NOTION_DATA_SOURCE_ID,
+      statuses: STATUSES,
+      categories: CATEGORIES,
+      tasks: list.map((t) => ({ ...t, content: undefined, waiting: unmetDeps(t, list).map((d) => d.title) })),
+      roles: ROLES.map((r) => ({ ...r, taskId: nextTask(r.id, list)?.id ?? null })),
+      progress: progress(list),
+    };
+  }));
+
+  router.get("/github", handle(async () => {
+    const key = `${repo()}|${process.env.GITHUB_TOKEN}`;
+    if (github.key !== key) {
+      github = { key, status: githubStatus({ repo: repo(), token: process.env.GITHUB_TOKEN }) };
+    }
+    return (deps.github ?? github.status)();
+  }));
+
+  router.get("/task", handle((_body, query) => task(query.id)));
+
+  router.post("/packet", handle(async ({ roleId, taskId, mode, note }) => {
+    if (roleId === "dp") {
+      if (!Object.hasOwn(COORDINATOR_MODES, mode)) throw fail(400, "Chế độ không hợp lệ");
+      return { text: coordinatorPacket(mode, { repo: repo() }) };
+    }
+    const role = ROLES.find((r) => r.id === roleId);
+    if (!role) throw fail(400, "Vai không hợp lệ");
+    const item = await task(taskId);
+    if (item.category !== role.category) throw fail(400, `Task này thuộc hạng mục ${item.category}`);
+    return { text: rolePacket(roleId, item, await tasks(), { repo: repo(), note }) };
+  }));
+
+  router.post("/intern", handle(async ({ job, taskId, input }) => {
+    if (!Object.hasOwn(JOBS, job)) throw fail(400, "Việc không hợp lệ");
+    const { needs, search: searches } = JOBS[job];
+    const context = { input: String(input ?? "").trim() };
+    if (needs === "task") context.task = await task(taskId);
+    if (needs === "tasks") context.tasks = await tasks();
+    if (needs === "input" && !context.input) throw fail(400, "Chưa nhập nội dung");
+    if (searches) {
+      const found = await search(context.input.slice(0, 300));
+      context.input = `Câu hỏi: ${context.input}\n\n${found
+        .slice(0, 8)
+        .map((r) => `- ${r.title}\n  ${r.source}\n  ${r.snippet}`)
+        .join("\n")}`;
+    }
+    return staff().run(job, context);
+  }));
+
+  router.post("/notify", handle(async ({ text }) => {
+    if (!String(text ?? "").trim()) throw fail(400, "Chưa có nội dung");
+    await notify(String(text));
+    return { ok: true };
+  }));
+
+  router.post("/task/update", handle(async ({ id, status, feedback }) => {
+    if (status !== undefined && !STATUSES.includes(status)) throw fail(400, "Trạng thái không hợp lệ");
+    if (status === "Cần sửa" && !String(feedback ?? "").trim()) throw fail(400, "Cần sửa thì phải ghi Phản hồi");
+    await task(id);
+    await store().updateTask(String(id), { status, feedback: feedback === undefined ? undefined : String(feedback) });
+    cache.tasks = null;
+    return { ok: true };
+  }));
+
+  router.post("/task/create", handle(async ({ title, category, content }) => {
+    if (!String(title ?? "").trim() || !CATEGORIES.includes(category)) throw fail(400, "Cần tên và hạng mục hợp lệ");
+    await store().createTask({ title: String(title), category, content: String(content ?? "") });
+    cache.tasks = null;
+    return { ok: true };
+  }));
+
+  // Tạo bảng Tasks một lần, rồi lưu ID như các cấu hình khác của trang admin.
+  router.post("/setup-notion", handle(async ({ page }) => {
+    const token = process.env.NOTION_TOKEN;
+    if (!token) throw fail(400, "Chưa có NOTION_TOKEN");
+    if (process.env.NOTION_DATA_SOURCE_ID) throw fail(409, "Đã có bảng Tasks");
+    const pageId = String(page ?? "").split("?")[0].replace(/-/g, "").match(/[0-9a-f]{32}$/i)?.[0];
+    if (!pageId) throw fail(400, "Dán link hoặc ID trang Notion");
+    const id = await createTasksDatabase(token, pageId);
+    await (deps.saveConfig ?? config.saveConfig)("NOTION_DATA_SOURCE_ID", id);
+    return { id };
+  }));
+
+  return router;
+}
+
+module.exports = officeRouter;

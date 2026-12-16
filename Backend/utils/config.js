@@ -10,6 +10,9 @@ const MANAGED = {
   BREVO_API_KEY: { secret: true },
   SENDER_EMAIL: { secret: false },
   ALLOWED_EMAILS: { secret: false },
+  NOTION_TOKEN: { secret: true },
+  NOTION_DATA_SOURCE_ID: { secret: false },
+  GITHUB_TOKEN: { secret: true },
 };
 
 // Giá trị gốc từ .env / Render, để khôi phục khi admin xóa ghi đè

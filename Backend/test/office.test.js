@@ -1,0 +1,51 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const express = require("express");
+
+const officeRouter = require("../office/router");
+
+async function serve(t, deps) {
+  const app = express();
+  app.use(express.json());
+  app.use("/api/office", officeRouter(deps));
+  const server = app.listen(0, "127.0.0.1");
+  await new Promise((r) => server.once("listening", r));
+  t.after(() => server.close());
+  const base = `http://127.0.0.1:${server.address().port}/api/office`;
+  return async (path, body) => {
+    const res = await fetch(base + path, body && {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    return { status: res.status, data: await res.json() };
+  };
+}
+
+test("bảng mẫu, phiếu giao việc, cập nhật", async (t) => {
+  delete process.env.NOTION_TOKEN;
+  const call = await serve(t);
+  assert.equal((await call("/board")).data.demo, true);
+  assert.match((await call("/packet", { roleId: "be", taskId: "3" })).data.text, /hm\/logic/);
+  assert.equal((await call("/task/update", { id: "6", status: "Cần sửa" })).status, 400);
+  assert.equal((await call("/task/update", { id: "6", status: "Done" })).status, 200);
+});
+
+test("thực tập sinh tra cứu dùng kết quả tìm kiếm", async (t) => {
+  let seen;
+  const call = await serve(t, {
+    search: async () => [{ title: "T", source: "https://vi.du", snippet: "S" }],
+    interns: { ready: true, run: async (job, ctx) => ((seen = ctx.input), { model: "m", text: "ok" }) },
+  });
+  assert.equal((await call("/intern", { job: "tra-cuu", input: "godot" })).data.text, "ok");
+  assert.match(seen, /godot[\s\S]*https:\/\/vi\.du/);
+});
+
+test("tạo bảng Tasks cần token và link hợp lệ", async (t) => {
+  delete process.env.NOTION_TOKEN;
+  const call = await serve(t);
+  assert.equal((await call("/setup-notion", { page: "x" })).status, 400);
+  process.env.NOTION_TOKEN = "gia";
+  t.after(() => delete process.env.NOTION_TOKEN);
+  assert.equal((await call("/setup-notion", { page: "không phải link" })).status, 400);
+});

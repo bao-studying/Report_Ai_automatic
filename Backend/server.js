@@ -12,7 +12,12 @@ const path = require("path");
 const { Server } = require("socket.io");
 
 const Report = require("./models/Report");
-const { authMiddleware, socketAuth, ensureAdmin } = require("./utils/auth");
+const {
+  authMiddleware,
+  requireAdmin,
+  socketAuth,
+  ensureAdmin,
+} = require("./utils/auth");
 const { applyConfig } = require("./utils/config");
 const bot = require("./utils/bot");
 
@@ -72,8 +77,9 @@ app.use(
 app.set("trust proxy", 1); // Render đứng sau proxy, cần IP thật của người dùng
 app.use(express.json());
 
-// Phục vụ build của React Frontend (quan trọng khi deploy)
-app.use(express.static(path.join(__dirname, "../frontend/dist")));
+// Trang chính là văn phòng agent; web báo cáo (React) nằm ở /report/
+app.use(express.static(path.join(__dirname, "office/public")));
+app.use("/report", express.static(path.join(__dirname, "../frontend/dist")));
 
 // Public route
 app.get("/ping", (req, res) => res.send("pong"));
@@ -102,12 +108,15 @@ bot.setIo(io);
 
 app.use("/api", authMiddleware);
 app.use("/api/admin", require("./routes/admin")(io));
+app.use("/api/office", requireAdmin, require("./office/router")());
 app.use("/api", require("./routes/data"));
 
-// ── Catch-all route cho React Router (Phải đặt sau tất cả route API)
-app.get(/^\/(?!api).*/, (req, res) => {
+// ── Catch-all cho web báo cáo (Phải đặt sau tất cả route API)
+app.get(/^\/report(\/.*)?$/, (req, res) => {
   res.sendFile(path.join(__dirname, "../frontend/dist", "index.html"));
 });
+// Link cũ khác trỏ về văn phòng
+app.get(/^\/(?!api).*/, (req, res) => res.redirect("/"));
 
 /** Gỡ TTL index cũ (từng tự xóa báo cáo sau 30 ngày) */
 async function dropReportTtlIndexes() {

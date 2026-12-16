@@ -57,7 +57,7 @@ async function sendTelegramNotification(report) {
     ? [
         "",
         "────────────────────────────",
-        `<a href="${escapeAttr(DASHBOARD_URL)}">👉 Mở Dashboard xem đầy đủ</a>`,
+        `<a href="${escapeAttr(DASHBOARD_URL.replace(/\/(report\/?)?$/, "") + "/report/")}">👉 Mở Dashboard xem đầy đủ</a>`,
       ].join("\n")
     : "";
 
@@ -110,4 +110,28 @@ function escapeAttr(url) {
   return String(url).replace(/&/g, "&amp;").replace(/"/g, "&quot;");
 }
 
-module.exports = { sendTelegramNotification, sendTelegramAlert };
+const isTelegramConfigured = () => Boolean(BOT_TOKEN && CHAT_ID);
+
+/** Gửi văn bản thường (ghi chú của văn phòng), chia nhỏ nếu dài; lỗi thì ném ra. */
+async function sendTelegramText(text) {
+  if (!isTelegramConfigured()) throw new Error("Chưa cấu hình Telegram");
+  for (const part of chunkMessage(text.slice(0, 12000))) {
+    try {
+      await axios.post(
+        `https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`,
+        { chat_id: CHAT_ID, text: part },
+        { timeout: 10000 },
+      );
+    } catch (err) {
+      // Không trả nguyên lỗi axios vì URL có chứa token
+      throw new Error(err.response?.data?.description || "Không gửi được Telegram");
+    }
+  }
+}
+
+module.exports = {
+  sendTelegramNotification,
+  sendTelegramAlert,
+  sendTelegramText,
+  isTelegramConfigured,
+};

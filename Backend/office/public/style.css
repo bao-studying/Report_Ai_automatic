@@ -1,0 +1,35 @@
+:root { color-scheme: dark; --bg: #171a22; --card: #222735; --line: #3a4156; --text: #eceff7; --accent: #e8b94a; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.5 system-ui, sans-serif; }
+main, #login { max-width: 1000px; margin: 0 auto; padding: 16px; }
+#login { max-width: 340px; display: grid; gap: 12px; }
+[hidden] { display: none !important; }
+header { display: flex; gap: 12px; align-items: baseline; flex-wrap: wrap; }
+h1 { font-size: 1.4rem; margin: 0; }
+h2 { font-size: 1.1rem; margin: 24px 0 8px; }
+h3 { font-size: .95rem; margin: 0 0 8px; }
+#banner { color: var(--accent); }
+.error { color: #ff8f87; }
+canvas { width: 100%; image-rendering: pixelated; border: 2px solid var(--line); border-radius: 8px; margin-top: 12px; cursor: pointer; }
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 8px; margin-top: 8px; }
+article, .column, fieldset { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 10px; }
+article:focus { border-color: var(--accent); }
+.row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 8px 0; }
+button, input, select, textarea { font: inherit; color: inherit; background: #2c3346; border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px; }
+input, textarea, select { width: 100%; margin: 4px 0; }
+button { cursor: pointer; }
+button:hover:not(:disabled) { border-color: var(--accent); }
+button:disabled { opacity: .5; cursor: default; }
+a { color: var(--accent); }
+nav.row { margin: 0 0 0 auto; }
+#report { position: fixed; inset: 0; z-index: 10; background: var(--bg); display: flex; flex-direction: column; }
+#report > button { align-self: flex-start; margin: 6px; }
+#report iframe { flex: 1; width: 100%; border: 0; }
+#setup input { flex: 1; width: auto; }
+.progress { display: grid; grid-template-columns: 210px 1fr; gap: 10px; align-items: center; }
+progress { width: 100%; accent-color: var(--accent); }
+.board { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(160px, 1fr); gap: 8px; overflow-x: auto; }
+.task { display: block; width: 100%; text-align: left; margin-bottom: 6px; }
+dialog { background: var(--card); color: var(--text); border: 1px solid var(--line); border-radius: 10px; width: min(640px, calc(100vw - 32px)); }
+dialog::backdrop { background: #0009; }
+pre { white-space: pre-wrap; overflow-wrap: anywhere; background: var(--bg); padding: 10px; border-radius: 6px; }
