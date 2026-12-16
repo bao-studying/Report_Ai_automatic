@@ -1,100 +1,154 @@
-// Văn phòng pixel vẽ hoàn toàn bằng mã, không dùng hình của bên khác.
-const COLORS = { db: '#4f9d8f', be: '#c96a4a', fe: '#8a6bbf', dp: '#c9a13b', tt: '#6c8ebf' };
-const DESKS = [
-  { id: 'db', x: 34, y: 46 },
-  { id: 'be', x: 110, y: 46 },
-  { id: 'fe', x: 186, y: 46 },
-  { id: 'dp', x: 262, y: 46 },
-];
+// Văn phòng pixel: hình và bản đồ từ pixel-agents (xem pixel/CREDITS.txt).
+const T = 16;
+const W = 20 * T;
+const H = 12 * T;
+const SCALE = 3;
+const IDS = ['db', 'be', 'fe', 'dp', 'tt'];
+const NAMES = { db: 'Dữ liệu', be: 'Logic', fe: 'Giao diện', dp: 'Điều phối', tt: 'Thực tập' };
+const ROW = { down: 0, up: 1, right: 2 };
+
+// Toạ độ là điểm giữa chân nhân vật, tính bằng pixel của bản đồ.
+const at = (col, row) => [col * T + 8, (row - 9) * T + 14];
+const SEATS = {
+  db: { pos: at(3, 14), dir: 'up', pc: [3 * T, 3 * T] },
+  be: { pos: at(7, 14), dir: 'up', pc: [7 * T, 3 * T] },
+  fe: { pos: at(3, 18), dir: 'right' },
+  dp: { pos: at(7, 16), dir: 'left' },
+  tt: { pos: at(7, 18), dir: 'left' },
+};
+// Đoạn đi dạo khi rảnh: đi ngang qua lại, không xuyên tường.
+const WALKS = {
+  db: [at(12, 12), at(18, 12)],
+  be: [at(11, 18), at(17, 18)],
+  fe: [at(1, 15), at(9, 15)],
+  dp: [at(11, 20), at(18, 20)],
+  tt: [at(1, 20), at(9, 20)],
+};
+
+const load = (name) =>
+  new Promise((resolve, reject) => {
+    const image = new Image();
+    image.onload = () => resolve(image);
+    image.onerror = () => reject(new Error(`Không tải được hình ${name}`));
+    image.src = `pixel/${name}.png`;
+  });
 
 export function officeScene(canvas, onPick) {
+  canvas.width = W * SCALE;
+  canvas.height = H * SCALE;
   const g = canvas.getContext('2d');
-  g.scale(canvas.width / 320, canvas.height / 150); // toạ độ vẽ luôn là 320x150
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   let actors = {};
   let internBusy = false;
-  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const drawn = {}; // vị trí nhân vật ở khung hình cuối, để bấm trúng
 
-  const box = (x, y, w, h, color) => {
-    g.fillStyle = color;
-    g.fillRect(Math.round(x), Math.round(y), w, h);
-  };
-  const text = (value, x, y, color = '#f4efe6') => {
-    g.fillStyle = color;
-    g.font = '7px monospace';
+  function sprite(image, x, y, flip = false, sx = 0, sy = 0, w = image.width, h = image.height) {
+    g.save();
+    g.translate((Math.round(x) + (flip ? w : 0)) * SCALE, Math.round(y) * SCALE);
+    g.scale(flip ? -SCALE : SCALE, SCALE);
+    g.drawImage(image, sx, sy, w, h, 0, 0, w, h);
+    g.restore();
+  }
+
+  function label(value, x, y, color) {
+    g.font = '600 15px system-ui, sans-serif';
     g.textAlign = 'center';
-    g.fillText(value, x, y);
-  };
-
-  function person(x, y, shirt, step) {
-    box(x - 4, y - 14, 8, 7, '#f1c7a3');
-    box(x - 5, y - 16, 10, 4, '#3b2b2b');
-    box(x - 2, y - 11, 1, 2, '#222');
-    box(x + 2, y - 11, 1, 2, '#222');
-    box(x - 5, y - 7, 10, 8, shirt);
-    box(x - 4, y + 1, 3, step ? 4 : 5, '#2f3442');
-    box(x + 1, y + 1, 3, step ? 5 : 4, '#2f3442');
+    const width = g.measureText(value).width + 10;
+    const cx = Math.max(width / 2, Math.min(x * SCALE, canvas.width - width / 2));
+    g.fillStyle = 'rgba(20,22,32,0.82)';
+    g.fillRect(cx - width / 2, y * SCALE - 15, width, 20);
+    g.fillStyle = color;
+    g.fillText(value, cx, y * SCALE);
   }
 
-  function desk(x, y, lit) {
-    box(x - 18, y, 36, 10, '#8a6240');
-    box(x - 16, y + 10, 3, 7, '#6b4a30');
-    box(x + 13, y + 10, 3, 7, '#6b4a30');
-    box(x - 8, y - 11, 16, 11, '#20242e');
-    box(x - 6, y - 9, 12, 7, lit ? '#9fe8c8' : '#3b4252');
-  }
-
-  function bubble(x, y, mark) {
-    box(x - 5, y - 9, 10, 10, '#fff');
-    box(x - 1, y + 1, 2, 2, '#fff');
-    text(mark, x, y - 1, '#b3261e');
-  }
-
-  function draw(time) {
-    const tick = still ? 0 : Math.floor(time / 300);
-    box(0, 0, 320, 62, '#4a5066');
-    box(0, 62, 320, 88, '#6d5b4b');
-    for (let x = 0; x < 320; x += 20) box(x, 62, 1, 88, '#645343');
-    for (const x of [20, 140, 260]) {
-      box(x, 6, 34, 18, '#2b3350');
-      box(x + 16, 6, 2, 18, '#4a5066');
+  // Một nhân vật: vị trí, hướng và khung hình theo trạng thái.
+  function pose(id, time) {
+    const state = id === 'tt' ? (internBusy ? 'work' : 'idle') : (actors[id]?.state ?? 'idle');
+    const seat = SEATS[id];
+    if (state === 'work') {
+      const frame = still ? 3 : 3 + (Math.floor(time / 280) % 2);
+      return { state, pos: seat.pos, dir: seat.dir, frame };
     }
+    if (state === 'help') return { state, pos: [seat.pos[0], seat.pos[1] + 2], dir: 'down', frame: 1 };
+    const [a, b] = WALKS[id];
+    const span = b[0] - a[0];
+    const i = IDS.indexOf(id);
+    const travel = still ? i * 20 : time / 45 + i * 57;
+    const phase = travel % (span * 2);
+    return {
+      state,
+      pos: [a[0] + (phase < span ? phase : span * 2 - phase), a[1]],
+      dir: phase < span ? 'right' : 'left',
+      frame: still ? 1 : [0, 1, 2, 1][Math.floor(time / 150) % 4],
+    };
+  }
 
-    DESKS.forEach((d, i) => {
-      const actor = actors[d.id] ?? { state: 'idle', label: '' };
-      const shirt = COLORS[d.id];
-      if (actor.state === 'work') {
-        person(d.x, d.y + 22, shirt, false);
-        desk(d.x, d.y + 26, tick % 4 !== 0);
-        box(d.x - 7 + (tick % 2) * 10, d.y + 24, 3, 2, '#f1c7a3');
-      } else {
-        desk(d.x, d.y + 26, false);
-        if (actor.state === 'help') {
-          person(d.x, d.y + 56, shirt, false);
-          bubble(d.x + 10, d.y + 38, '!');
-        } else {
-          // Đi dạo trong phần sàn trước bàn mình.
-          const t = still ? 0 : time / 2200 + i * 1.7;
-          person(d.x + Math.sin(t) * 24, d.y + 62 + Math.cos(t * 0.7) * 6, shirt, tick % 2 === 0);
-        }
+  function start(images, scene) {
+    function draw(time) {
+      g.imageSmoothingEnabled = false;
+      g.clearRect(0, 0, canvas.width, canvas.height);
+      sprite(images.bg, 0, 0);
+      const poses = IDS.map((id) => [id, pose(id, time)]);
+      const layers = scene.map((item) => {
+        let image = images[item.img];
+        const lit = poses.some(
+          ([id, p]) => p.state === 'work' && SEATS[id].pc?.[0] === item.x && SEATS[id].pc[1] === item.y,
+        );
+        if (lit) image = images[`PC_FRONT_ON_${still ? 1 : 1 + (Math.floor(time / 250) % 3)}`];
+        return { z: item.z, paint: () => sprite(image, item.x, item.y, item.flip) };
+      });
+      for (const [id, p] of poses) {
+        const [x, y] = p.pos;
+        const row = ROW[p.dir === 'left' ? 'right' : p.dir];
+        drawn[id] = p.pos;
+        layers.push({
+          z: y + 2,
+          paint: () =>
+            sprite(images[`char_${id}`], x - 8, y - 30, p.dir === 'left', p.frame * 16, row * 32, 16, 32),
+        });
       }
-      text(d.id.toUpperCase(), d.x, d.y - 4);
-      if (actor.label) text(actor.label.slice(0, 15), d.x, d.y + 5, '#c9d4ff');
-    });
-
-    // Thực tập sinh: chạy qua lại khi đang có việc.
-    const ix = internBusy && !still ? 160 + Math.sin(time / 250) * 130 : 300;
-    person(ix, 143, COLORS.tt, internBusy && tick % 2 === 0);
-    text(internBusy ? 'đang chạy việc...' : 'thực tập', Math.min(ix, 290), 122);
+      layers.sort((a, b) => a.z - b.z).forEach((layer) => layer.paint());
+      // Nhãn vẽ sau cùng để không bị đồ đạc che.
+      for (const [id, p] of poses) {
+        const [x, y] = p.pos;
+        // Mọi nhãn nằm trên đầu, xếp chồng: tên, việc đang làm, lời gọi.
+        const task = actors[id]?.label || (id === 'tt' && internBusy ? 'đang làm...' : '');
+        label(NAMES[id], x, y - 27, '#fff');
+        if (task) label(task.length > 18 ? `${task.slice(0, 17)}…` : task, x, y - 34, '#c9d4ff');
+        if (p.state === 'help') label('! cần bạn', x, y - (task ? 41 : 34), '#ffb4a9');
+      }
+      requestAnimationFrame(draw);
+    }
     requestAnimationFrame(draw);
   }
 
+  fetch('pixel/scene.json')
+    .then((res) => res.json())
+    .then(async (scene) => {
+      const names = new Set([
+        'bg',
+        ...scene.map((item) => item.img),
+        ...IDS.map((id) => `char_${id}`),
+        ...[1, 2, 3].map((n) => `PC_FRONT_ON_${n}`),
+      ]);
+      const images = Object.fromEntries(await Promise.all([...names].map(async (n) => [n, await load(n)])));
+      start(images, scene);
+    })
+    .catch((error) => {
+      g.fillStyle = '#ffb4a9';
+      g.font = '24px system-ui, sans-serif';
+      g.fillText(error.message, 20, 40);
+    });
+
   canvas.addEventListener('click', (event) => {
     const rect = canvas.getBoundingClientRect();
-    const x = ((event.clientX - rect.left) * 320) / rect.width;
-    const hit = DESKS.find((d) => Math.abs(d.x - x) < 36);
-    if (hit) onPick(hit.id);
+    const x = ((event.clientX - rect.left) * W) / rect.width;
+    const y = ((event.clientY - rect.top) * H) / rect.height;
+    const hit = Object.entries(drawn).find(
+      ([id, [px, py]]) => id !== 'tt' && Math.abs(px - x) < 12 && y > py - 32 && y < py + 4,
+    );
+    if (hit) onPick(hit[0]);
   });
-  requestAnimationFrame(draw);
 
   return {
     update(next) { actors = next; },
