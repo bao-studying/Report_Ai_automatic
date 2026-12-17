@@ -125,6 +125,15 @@ export function officeScene(canvas, { onPick, onAct, onBoard, onTv, onFiles, onP
     g.fillRect(x * SCALE, y * SCALE, w * SCALE, h * SCALE);
   };
 
+  // Bìa hồ sơ cầm tay; lệch sang một bên để vẫn thấy khi nhân vật quay lưng.
+  function folder(x, y, dir) {
+    const left = Math.round(x) + { left: -9, right: 2, down: -4, up: 3 }[dir];
+    const top = Math.round(y) - 13;
+    fill('#5a3720', left - 1, top - 1, 9, 8);
+    fill('#e8b94a', left, top, 7, 6);
+    fill('#f7f8f4', left + 1, top + 1, 5, 2);
+  }
+
   // Phòng Boss vẽ bằng mã: tường, thảm; lối vào ở hàng 7-9 có cửa kính.
   function bossRoom() {
     fill('#161e2b', OFFICE_W, 0, W - OFFICE_W, 192);
@@ -267,8 +276,10 @@ export function officeScene(canvas, { onPick, onAct, onBoard, onTv, onFiles, onP
         drawn[id] = p.pos;
         layers.push({
           z: p.z ?? y + 2,
-          paint: () =>
-            sprite(images[`char_${id}`], x - 8, y - 30, p.dir === 'left', p.frame * 16, row * 32, 16, 32),
+          paint: () => {
+            sprite(images[`char_${id}`], x - 8, y - 30, p.dir === 'left', p.frame * 16, row * 32, 16, 32);
+            if (p.state === 'merge') folder(x, y, p.dir);
+          },
         });
       }
       const seated = bossToSeat && !moving && Math.hypot(boss.pos[0] - bossAnchor[0], boss.pos[1] - bossAnchor[1]) < 2;
@@ -309,6 +320,7 @@ export function officeScene(canvas, { onPick, onAct, onBoard, onTv, onFiles, onP
         if (task) label(task.length > 18 ? `${task.slice(0, 17)}…` : task, x, y - 34, '#c9d4ff');
         if (meeting) continue;
         if (p.bubble) label(p.bubble, x, y - (task ? 41 : 34), '#fff');
+        else if (p.state === 'merge') label('chờ tích hợp', x, y - (task ? 41 : 34), '#ffd76a');
         else if (p.ready) label('Sẵn sàng', x, y - (task ? 41 : 34), '#9be7a8');
         if (p.state === 'help') label('! cần bạn', x, y - (task ? 41 : 34), '#ffb4a9');
       }

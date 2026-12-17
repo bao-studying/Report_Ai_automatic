@@ -18,6 +18,7 @@ function toTask(page) {
   return {
     id: page.id,
     url: page.url,
+    edited: page.last_edited_time,
     title: plain((p['Tên'] ?? p['Tên việc'])?.title) || '(không tên)',
     // Có cột Vai thì vai lấy từ đó, còn Hạng mục là phân loại riêng của dự án.
     category: (p['Vai'] ?? p['Hạng mục'])?.select?.name ?? '',

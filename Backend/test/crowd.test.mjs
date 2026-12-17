@@ -142,3 +142,18 @@ test('phòng Boss: Boss vào được tới máy tính, nhân vật khác bị c
     for (const p of Object.values(crowd.update(0.05, {}))) assert.ok(cellOf(p.pos)[0] < 19, `vào phòng Boss ${cellOf(p.pos)}`);
   }
 });
+
+test('chờ tích hợp: ôm hồ sơ vào phòng họp ngồi chờ, gộp xong thì ra', () => {
+  const crowd = createCrowd({ walk, seats, meetingSeats: MEETING_SEATS, rand: seeded(5) });
+  let out;
+  for (let i = 0; i < 900; i++) out = crowd.update(0.05, { states: { be: 'merge' } });
+  assert.deepEqual(out.be.pos, MEETING_SEATS.be.pos);
+  assert.equal(out.be.anim, 'sit');
+  // Người khác không được ngồi chiếm ghế đang chờ.
+  for (let i = 0; i < 3000; i++) {
+    out = crowd.update(0.05, { states: { be: 'merge' } });
+    for (const [id, p] of Object.entries(out)) if (id !== 'be') assert.notDeepEqual(p.pos, MEETING_SEATS.be.pos);
+  }
+  for (let i = 0; i < 100; i++) out = crowd.update(0.05, { states: {} });
+  assert.notDeepEqual(out.be.pos, MEETING_SEATS.be.pos);
+});

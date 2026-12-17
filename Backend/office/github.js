@@ -17,12 +17,16 @@ function githubStatus({ repo, token, fetchImpl = fetch, ttl = 300000 }) {
     if (Date.now() - cache.at < ttl) return cache.value;
     try {
       const branches = [];
+      const commits = [];
       for (const role of ROLES.filter((r) => r.category)) {
         const diff = await get(`/compare/main...${role.branch}`);
         branches.push({ branch: role.branch, ahead: diff?.ahead_by ?? null });
+        for (const { commit } of diff?.commits ?? []) {
+          commits.push({ branch: role.branch, message: commit.message, date: commit.committer?.date });
+        }
       }
       const run = (await get('/actions/runs?branch=main&per_page=1'))?.workflow_runs?.[0];
-      cache = { at: Date.now(), value: { branches, build: run ? { state: run.conclusion ?? run.status, url: run.html_url } : null } };
+      cache = { at: Date.now(), value: { branches, commits, build: run ? { state: run.conclusion ?? run.status, url: run.html_url } : null } };
     } catch (err) {
       cache = { at: Date.now(), value: { error: err.message } };
     }

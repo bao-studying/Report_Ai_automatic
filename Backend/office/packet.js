@@ -29,6 +29,8 @@ function rolePacket(roleId, task, tasks, { repo, note, brief } = {}) {
   if (task.feedback) lines.push(`Phản hồi cần sửa: ${task.feedback}`);
   if (task.content) lines.push('', 'Mô tả:', task.content);
   if (note) lines.push('', 'Ghi chú của thực tập sinh (cần kiểm lại):', note);
+  const name = task.title.replace(/^\s*\d+\s*[.):-]\s*/, '').replace(/\s*\([^)]*\)/g, '');
+  lines.push('', `Commit khi làm xong: "feat: ${name}" (văn phòng dựa vào tên này để biết task đã chờ tích hợp; làm dở thì đừng ghi tên task vào commit).`);
   lines.push('', 'Xong thì: đẩy nhánh, điền Kết quả (đã làm gì, file nào, cách test), ghi Nhánh, chuyển "Chờ tích hợp".');
   return lines.join('\n');
 }

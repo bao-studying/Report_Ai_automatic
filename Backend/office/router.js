@@ -6,6 +6,7 @@ const config = require("../utils/config");
 const { fetchNewsWithFallback } = require("../search-service");
 const { sendTelegramText, isTelegramConfigured } = require("../utils/telegram");
 const { githubStatus } = require("./github");
+const { readyTasks } = require("./pending");
 const { interns, JOBS } = require("./interns");
 const { mockStore } = require("./mock");
 const { notionStore, connectTasks } = require("./notion");
@@ -106,7 +107,22 @@ function officeRouter(deps = {}) {
     if (github.key !== key) {
       github = { key, status: githubStatus({ repo: repo(), token: process.env.GITHUB_TOKEN }) };
     }
-    return (deps.github ?? github.status)();
+    const { commits = [], ...status } = (await (deps.github ?? github.status)()) ?? {};
+    const moved = [];
+    try {
+      // Dữ liệu mẫu thì không đụng tới, commit thật không liên quan gì đến nó.
+      if (!store().demo) {
+        for (const item of readyTasks(await tasks(), commits)) {
+          await store().updateTask(item.id, { status: "Chờ tích hợp" });
+          moved.push(item.title);
+        }
+      }
+    } catch (err) {
+      console.error("❌ office pending:", err.message);
+      status.syncError = err.message;
+    }
+    if (moved.length) cache.tasks = null;
+    return { ...status, moved };
   }));
 
   router.get("/task", handle((_body, query) => task(query.id)));

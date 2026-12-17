@@ -81,6 +81,7 @@ export function createCrowd({ walk, seats, meetingSeats = {}, homes = HOMES, ran
     }
   }
   const assigned = (n) => n.want === 'work' || n.want === 'help';
+  const merging = (n) => n.want === 'merge'; // làm xong, ôm hồ sơ vào phòng họp chờ gộp
   // Ghế nghỉ gồm ghế cố định, ghế làm việc và ghế phòng họp (khi không họp).
   const sitSpots = [
     ...SIT_SPOTS,
@@ -157,7 +158,9 @@ export function createCrowd({ walk, seats, meetingSeats = {}, homes = HOMES, ran
   }
 
   function trySit(n) {
-    const options = sitSpots.filter((s) => !taken.has(s.id) && !(s.owner && assigned(npcs[s.owner])));
+    const options = sitSpots.filter(
+      (s) => !taken.has(s.id) && !(s.owner && assigned(npcs[s.owner])) && !(s.id.startsWith('hop-') && merging(npcs[s.id.slice(4)] ?? {})),
+    );
     const spot = options[Math.floor(rand() * options.length)];
     const route = spot && findPath(walk, cellOf(n.pos), spot.cell);
     if (!route) return false;
@@ -305,14 +308,13 @@ export function createCrowd({ walk, seats, meetingSeats = {}, homes = HOMES, ran
   }
 
   function update(dt, { states = {}, boss = null, meeting = false } = {}) {
-    const inMeeting = (n) => meeting && meetingSeats[n.id];
+    const inMeeting = (n) => (meeting || merging(n)) && meetingSeats[n.id];
     for (const n of Object.values(npcs)) {
       n.want = states[n.id] ?? 'idle';
-      // Chủ ghế có việc thì người ngồi nhờ đứng dậy.
-      if (assigned(n)) {
-        for (const other of Object.values(npcs)) {
-          if (other !== n && other.spot?.owner === n.id) standUp(other);
-        }
+      // Chủ ghế cần ghế thì người ngồi nhờ đứng dậy.
+      for (const other of Object.values(npcs)) {
+        if (other === n) continue;
+        if ((assigned(n) && other.spot?.owner === n.id) || (merging(n) && other.spot?.id === `hop-${n.id}`)) standUp(other);
       }
       if (inMeeting(n)) {
         if (still) Object.assign(n, { mode: 'meet', path: [], pos: meetingSeats[n.id].pos });

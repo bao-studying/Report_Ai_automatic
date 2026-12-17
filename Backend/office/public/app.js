@@ -425,7 +425,9 @@ function actorFor(role) {
   const doing = mine.find((t) => t.status === 'Doing');
   if (doing) return { state: 'work', label: doing.title };
   const stuck = mine.find((t) => t.status === 'Blocked' || t.status === 'Cần sửa');
-  return stuck ? { state: 'help', label: stuck.title } : { state: 'idle', label: '' };
+  if (stuck) return { state: 'help', label: stuck.title };
+  const pending = mine.find((t) => t.status === 'Chờ tích hợp');
+  return pending ? { state: 'merge', label: pending.title } : { state: 'idle', label: '' };
 }
 
 function render() {
@@ -442,7 +444,10 @@ async function refreshGithub() {
   github = !data ? '' : data.error ? `GitHub: ${data.error}` : [
     ...data.branches.map((b) => `${b.branch}: ${b.ahead === null ? 'chưa có' : `${b.ahead} commit chờ gộp`}`),
     data.build && `Build main: ${data.build.state}`,
+    data.moved?.length && `Vừa chuyển sang chờ tích hợp: ${data.moved.join(', ')}`,
+    data.syncError && `Không cập nhật được Notion: ${data.syncError}`,
   ].filter(Boolean).join(' · ');
+  if (data?.moved?.length) await refresh();
 }
 
 async function refresh() {
