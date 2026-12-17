@@ -7,7 +7,7 @@ const officeRouter = require("../office/router");
 async function serve(t, deps) {
   const app = express();
   app.use(express.json());
-  app.use("/api/office", officeRouter({ notes: { read: async () => "" }, ...deps }));
+  app.use("/api/office", officeRouter({ notes: { read: async () => "" }, staffStore: { read: async () => "" }, ...deps }));
   const server = app.listen(0, "127.0.0.1");
   await new Promise((r) => server.once("listening", r));
   t.after(() => server.close());
@@ -57,4 +57,18 @@ test("bảng trắng: lưu, đọc lại và chặn quá dài", async (t) => {
   assert.equal((await call("/notes", { text: "Nhớ nối Notion" })).status, 200);
   assert.equal((await call("/board")).data.note, "Nhớ nối Notion");
   assert.equal((await call("/notes", { text: "x".repeat(2001) })).status, 400);
+});
+
+test("hồ sơ nhân viên: lưu, lọc trường lạ, dặn dò vào phiếu", async (t) => {
+  delete process.env.NOTION_TOKEN;
+  let saved = "";
+  const call = await serve(t, { staffStore: { read: async () => saved, write: async (v) => (saved = v) } });
+  const profile = { name: "An", account: "an@x.vn", note: "riêng tư", brief: "Viết gọn", password: "bỏ" };
+  assert.equal((await call("/staff", { roleId: "be", profile })).status, 200);
+  assert.equal((await call("/staff", { roleId: "xx", profile })).status, 400);
+  assert.equal((await call("/board")).data.staff.be.account, "an@x.vn");
+  assert.doesNotMatch(saved, /password/);
+  const { text } = (await call("/packet", { roleId: "be", taskId: "3" })).data;
+  assert.match(text, /Viết gọn/);
+  assert.doesNotMatch(text, /riêng tư|an@x\.vn/);
 });

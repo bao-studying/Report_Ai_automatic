@@ -45,3 +45,5 @@ progress { width: 100%; accent-color: var(--accent); }
 dialog { background: var(--card); color: var(--text); border: 1px solid var(--line); border-radius: 10px; width: min(640px, calc(100vw - 32px)); }
 dialog::backdrop { background: #0009; }
 pre { white-space: pre-wrap; overflow-wrap: anywhere; background: var(--bg); padding: 10px; border-radius: 6px; }
+.who { color: #9aa3bb; margin: 8px 0 0; overflow-wrap: anywhere; }
+dialog label { display: block; margin-bottom: 8px; }

@@ -39,6 +39,7 @@ export function officeScene(canvas, onPick, onAct = onPick, onBoard = () => {}) 
   let actors = {};
   let internBusy = false;
   let note = '';
+  let names = {}; // tên đặt trong hồ sơ, hiện trên đầu nhân vật
   const drawn = {}; // vị trí nhân vật ở khung hình cuối, để bấm trúng
   let boss;
   let near; // vai đứng gần Boss nhất
@@ -149,7 +150,7 @@ export function officeScene(canvas, onPick, onAct = onPick, onBoard = () => {}) 
         const [x, y] = p.pos;
         // Mọi nhãn nằm trên đầu, xếp chồng: tên, việc đang làm, lời gọi.
         const task = actors[id]?.label || (id === 'tt' && internBusy ? 'đang làm...' : '');
-        label(NAMES[id], x, y - 27, '#fff');
+        label(names[id] ? `${names[id]} · ${NAMES[id]}` : NAMES[id], x, y - 27, '#fff');
         if (task) label(task.length > 18 ? `${task.slice(0, 17)}…` : task, x, y - 34, '#c9d4ff');
         if (p.bubble) label(p.bubble, x, y - (task ? 41 : 34), '#fff');
         else if (p.ready) label('Sẵn sàng', x, y - (task ? 41 : 34), '#9be7a8');
@@ -212,5 +213,6 @@ export function officeScene(canvas, onPick, onAct = onPick, onBoard = () => {}) 
     update(next) { actors = next; },
     busy(value) { internBusy = value; },
     note(value) { note = value; },
+    names(value) { names = value; },
   };
 }

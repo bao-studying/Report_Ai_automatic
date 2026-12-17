@@ -10,7 +10,7 @@ const COORDINATOR_MODES = {
 const HEADER = (repo) =>
   `Dự án "Thám vụ tử án". Đọc trang Notion "Hướng dẫn cho Claude" và làm theo. Repo GitHub: ${repo}.`;
 
-function rolePacket(roleId, task, tasks, { repo, note } = {}) {
+function rolePacket(roleId, task, tasks, { repo, note, brief } = {}) {
   const role = ROLES.find((r) => r.id === roleId);
   const lines = [
     HEADER(repo),
@@ -24,6 +24,7 @@ function rolePacket(roleId, task, tasks, { repo, note } = {}) {
   if (waiting.length) {
     lines.push(`CHÚ Ý: phụ thuộc chưa Done: ${waiting.map((t) => t.title).join(', ')}. Chuyển task sang Blocked.`);
   }
+  if (brief) lines.push(`Dặn dò cho vai này: ${brief}`);
   if (task.feedback) lines.push(`Phản hồi cần sửa: ${task.feedback}`);
   if (task.content) lines.push('', 'Mô tả:', task.content);
   if (note) lines.push('', 'Ghi chú của thực tập sinh (cần kiểm lại):', note);
@@ -31,8 +32,9 @@ function rolePacket(roleId, task, tasks, { repo, note } = {}) {
   return lines.join('\n');
 }
 
-function coordinatorPacket(mode, { repo }) {
-  return `${HEADER(repo)}\nVai của bạn: ĐIỀU PHỐI. Chế độ ${COORDINATOR_MODES[mode]}`;
+function coordinatorPacket(mode, { repo, brief }) {
+  const extra = brief ? `\nDặn dò cho vai này: ${brief}` : '';
+  return `${HEADER(repo)}\nVai của bạn: ĐIỀU PHỐI. Chế độ ${COORDINATOR_MODES[mode]}${extra}`;
 }
 
 module.exports = { COORDINATOR_MODES, rolePacket, coordinatorPacket };

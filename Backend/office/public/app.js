@@ -89,7 +89,9 @@ function copyable(text) {
 
 async function showPacket(body) {
   const { text } = await api('/api/office/packet', body);
-  openDialog('Phiếu giao việc', el('p', { textContent: 'Copy rồi dán vào chat Claude của vai này.' }), copyable(text));
+  const account = board.staff?.[body.roleId]?.account;
+  const hint = account ? `Copy rồi dán vào chat Claude của tài khoản: ${account}` : 'Copy rồi dán vào chat Claude của vai này.';
+  openDialog('Phiếu giao việc', el('p', { textContent: hint }), copyable(text));
 }
 
 async function intern(job, extra = {}) {
@@ -186,6 +188,25 @@ function openNotes() {
   openDialog('Bảng trắng', unread && el('p', { textContent: 'Chưa đọc được ghi chú, thử lại sau.' }), area, save);
 }
 
+function openProfile(role) {
+  const profile = board.staff[role.id];
+  const field = (label, key, props) => {
+    const input = el(props.rows ? 'textarea' : 'input', { ...props, value: profile[key] });
+    return { key, input, node: el('label', {}, label, input) };
+  };
+  const fields = [
+    field('Tên nhân viên', 'name', { maxLength: 40, placeholder: 'Ví dụ: An' }),
+    field('Tài khoản Claude đang dùng', 'account', { maxLength: 120, placeholder: 'Email hoặc tên gợi nhớ, KHÔNG nhập mật khẩu' }),
+    field('Ghi chú riêng (chỉ bạn xem)', 'note', { rows: 3, maxLength: 1000 }),
+    field('Dặn dò (chèn vào phiếu giao việc)', 'brief', { rows: 3, maxLength: 1000 }),
+  ];
+  openDialog(`Hồ sơ ${role.name}`, ...fields.map((f) => f.node), button('Lưu', async () => {
+    await api('/api/office/staff', { roleId: role.id, profile: Object.fromEntries(fields.map((f) => [f.key, f.input.value])) });
+    $('#dialog').close();
+    await refresh();
+  }));
+}
+
 function roleCard(role) {
   const task = board.tasks.find((t) => t.id === role.taskId);
   const card = el('article', { id: `role-${role.id}`, tabIndex: -1 }, el('h3', { textContent: role.name }));
@@ -202,6 +223,12 @@ function roleCard(role) {
         button('Xem', () => openTask(task.id))));
   } else {
     card.append(el('p', { textContent: 'Chưa có việc sẵn sàng.' }));
+  }
+  if (board.staff) {
+    const { name, account } = board.staff[role.id];
+    card.append(
+      el('p', { className: 'who', textContent: account ? `👤 ${name || 'Nhân viên'} · ${account}` : '👤 Chưa gắn tài khoản' }),
+      el('div', { className: 'row' }, button('Hồ sơ', () => openProfile(role))));
   }
   return card;
 }
@@ -223,6 +250,7 @@ function render() {
     .filter(Boolean).join(' · ');
   $('#setup').hidden = !board.canSetup;
   scene.note(board.note ?? '');
+  scene.names(Object.fromEntries(Object.entries(board.staff ?? {}).map(([id, p]) => [id, p.name])));
   scene.update(Object.fromEntries(board.roles.map((r) => [r.id, actorFor(r)])));
   $('#roles').replaceChildren(...board.roles.map(roleCard));
   $('#progress').replaceChildren(...board.progress.map((p) =>

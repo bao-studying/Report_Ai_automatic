@@ -9,14 +9,15 @@ const { githubStatus } = require("./github");
 const { interns, JOBS } = require("./interns");
 const { mockStore } = require("./mock");
 const { notionStore, createTasksDatabase } = require("./notion");
+const { cleanProfile, parseStaff } = require("./staff");
 const { coordinatorPacket, rolePacket, COORDINATOR_MODES } = require("./packet");
 const { CATEGORIES, ROLES, STATUSES, nextTask, progress, unmetDeps } = require("./rules");
 
 const NOTE_MAX = 2000;
-const noteStore = {
-  read: async () => (await OfficeNote.findById("whiteboard").lean())?.text ?? "",
-  write: (text) => OfficeNote.findByIdAndUpdate("whiteboard", { text }, { upsert: true }),
-};
+const textStore = (id) => ({
+  read: async () => (await OfficeNote.findById(id).lean())?.text ?? "",
+  write: (text) => OfficeNote.findByIdAndUpdate(id, { text }, { upsert: true }),
+});
 
 const fail = (status, message) => Object.assign(new Error(message), { status });
 
@@ -25,7 +26,9 @@ function officeRouter(deps = {}) {
   const mock = mockStore();
   const search = deps.search ?? fetchNewsWithFallback;
   const notify = deps.notify ?? sendTelegramText;
-  const notes = deps.notes ?? noteStore;
+  const notes = deps.notes ?? textStore("whiteboard");
+  const staffStore = deps.staffStore ?? textStore("staff");
+  const readStaff = async () => parseStaff(await staffStore.read());
 
   // Đọc process.env ở mỗi lần gọi vì admin có thể đổi key trên web lúc đang chạy.
   const repo = () => process.env.GITHUB_REPO || "bao-studying/GAME_Detective";
@@ -74,6 +77,7 @@ function officeRouter(deps = {}) {
     const note = await notes.read().catch((err) => (console.error("❌ office note:", err.message), null));
     return {
       note,
+      staff: await readStaff().catch((err) => (console.error("❌ office staff:", err.message), null)),
       demo: store().demo,
       interns: staff().ready,
       telegram: isTelegramConfigured(),
@@ -99,13 +103,15 @@ function officeRouter(deps = {}) {
   router.post("/packet", handle(async ({ roleId, taskId, mode, note }) => {
     if (roleId === "dp") {
       if (!Object.hasOwn(COORDINATOR_MODES, mode)) throw fail(400, "Chế độ không hợp lệ");
-      return { text: coordinatorPacket(mode, { repo: repo() }) };
+      const { brief } = (await readStaff()).dp;
+      return { text: coordinatorPacket(mode, { repo: repo(), brief }) };
     }
     const role = ROLES.find((r) => r.id === roleId);
     if (!role) throw fail(400, "Vai không hợp lệ");
     const item = await task(taskId);
     if (item.category !== role.category) throw fail(400, `Task này thuộc hạng mục ${item.category}`);
-    return { text: rolePacket(roleId, item, await tasks(), { repo: repo(), note }) };
+    const { brief } = (await readStaff())[roleId];
+    return { text: rolePacket(roleId, item, await tasks(), { repo: repo(), note, brief }) };
   }));
 
   router.post("/intern", handle(async ({ job, taskId, input }) => {
@@ -128,6 +134,14 @@ function officeRouter(deps = {}) {
   router.post("/notes", handle(async ({ text }) => {
     if (typeof text !== "string" || text.length > NOTE_MAX) throw fail(400, `Ghi chú tối đa ${NOTE_MAX} ký tự`);
     await notes.write(text);
+    return { ok: true };
+  }));
+
+  router.post("/staff", handle(async ({ roleId, profile }) => {
+    if (!ROLES.some((r) => r.id === roleId)) throw fail(400, "Vai không hợp lệ");
+    const all = await readStaff();
+    all[roleId] = cleanProfile(profile);
+    await staffStore.write(JSON.stringify(all));
     return { ok: true };
   }));
 
