@@ -160,7 +160,7 @@ async function openTask(id) {
   note.dataset.note = '1';
 
   openDialog(task.title,
-    el('p', { textContent: `${task.category} · ${task.status}${task.branch ? ` · ${task.branch}` : ''}` }),
+    el('p', { textContent: [task.category, task.area, task.status, task.priority && `Ưu tiên ${task.priority}`, task.branch].filter(Boolean).join(' · ') }),
     task.url && el('a', { href: task.url, target: '_blank', rel: 'noopener', textContent: 'Mở trong Notion' }),
     el('pre', { textContent: task.content || '(chưa có mô tả)' }),
     task.result && el('p', { textContent: `Kết quả: ${task.result}` }),
@@ -345,8 +345,8 @@ function meter(label, done, total, percent, color) {
 
 function openProgress() {
   if (!board) return;
-  const done = board.progress.reduce((sum, p) => sum + p.done, 0);
-  const total = board.progress.reduce((sum, p) => sum + p.total, 0);
+  const done = board.tasks.filter((t) => t.status === 'Done').length;
+  const total = board.tasks.length; // gồm cả task Điều phối
   const groups = board.statuses
     .map((status) => [status, board.tasks.filter((t) => t.status === status)])
     .filter(([, items]) => items.length);

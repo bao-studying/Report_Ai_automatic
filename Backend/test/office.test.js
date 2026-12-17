@@ -144,3 +144,63 @@ test("Notion lỗi thì văn phòng vẫn mở được và báo lỗi", async (
   assert.deepEqual(data.tasks, []);
   assert.match(data.notion.error, /Notion 404/);
 });
+
+const { notionStore, toTask } = require("../office/notion");
+
+const txt = (value) => ({ rich_text: [{ plain_text: value }] });
+const row = (name, vai, deps = "") => ({
+  id: name,
+  url: "",
+  properties: {
+    "Tên việc": { title: [{ plain_text: name }] },
+    "Vai": { select: { name: vai } },
+    "Hạng mục": { select: { name: "Gameplay" } },
+    "Trạng thái": { select: { name: "To do" } },
+    "Phụ thuộc": txt(deps),
+    "Tiêu chí hoàn thành": txt("Chạy trên web"),
+    "Ưu tiên": { select: { name: "Cao" } },
+    "Nhánh Git": txt("hm/logic"),
+  },
+});
+const PLAN = { "Tên việc": { type: "title" }, "Vai": { type: "select" }, "Hạng mục": { type: "select" }, "Trạng thái": { type: "select" } };
+
+test("bảng kế hoạch: đọc Tên việc, Vai, tiêu chí và phụ thuộc ngăn bằng chấm phẩy", () => {
+  const task = toTask(row("07. NPC", "Logic", "02. Kiểm tra, trên web; 06. Tương tác"));
+  assert.equal(task.title, "07. NPC");
+  assert.equal(task.category, "Logic");
+  assert.equal(task.area, "Gameplay");
+  assert.equal(task.criteria, "Chạy trên web");
+  assert.equal(task.priority, "Cao");
+  assert.equal(task.branch, "hm/logic");
+  assert.deepEqual(task.deps, ["02. Kiểm tra, trên web", "06. Tương tác"]);
+});
+
+test("bảng kế hoạch: xếp theo số, mô tả có tiêu chí, tạo task đúng cột", async () => {
+  let created;
+  const fetchImpl = async (url, { method, body }) => {
+    const path = url.replace("https://api.notion.com/v1", "").split("?")[0];
+    let data = {};
+    if (path === "/data_sources/ds/query") data = { results: [row("10. Sổ", "Giao diện"), row("02. Thử", "Logic")] };
+    else if (path === "/data_sources/ds") data = { properties: PLAN };
+    else if (path.startsWith("/blocks/")) data = { results: [] };
+    else if (path === "/pages" && method === "POST") created = JSON.parse(body).properties;
+    return { ok: true, status: 200, json: async () => data };
+  };
+  const store = notionStore({ token: "t", dataSourceId: "ds", fetchImpl });
+  assert.deepEqual((await store.listTasks()).map((t) => t.title), ["02. Thử", "10. Sổ"]);
+  assert.match((await store.getTask("02. Thử")).content, /Tiêu chí hoàn thành: Chạy trên web/);
+  await store.createTask({ title: "Mới", category: "Dữ liệu", content: "" });
+  assert.deepEqual(Object.keys(created).sort(), ["Trạng thái", "Tên việc", "Vai"]);
+});
+
+test("nối Notion: trang có hai bảng thì chọn bảng kế hoạch có cột Vai", async () => {
+  const table = (id, title) => ({ id, type: "child_database", child_database: { title } });
+  const { fetchImpl } = fakeNotion({
+    "GET /blocks/page1/children": { results: [table("cu", "Tasks"), table("kh", "6. Tasks"), table("loi", "5. Danh sách lỗi")] },
+    "GET /databases/cu": { data_sources: [{ id: "ds-cu" }] },
+    "GET /databases/kh": { data_sources: [{ id: "ds-kh" }] },
+    "GET /data_sources/ds-cu": { properties: PROPS },
+    "GET /data_sources/ds-kh": { properties: PLAN },
+  });
+  assert.equal(await connectTasks("t", "page1", fetchImpl), "ds-kh");
+});

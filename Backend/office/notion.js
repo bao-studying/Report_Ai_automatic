@@ -8,23 +8,28 @@ const plain = (rich = []) => rich.map((r) => r.plain_text ?? r.text?.content ?? 
 // Notion giới hạn 2000 ký tự mỗi đoạn.
 const rich = (text) => (String(text).match(/[\s\S]{1,2000}/g) ?? []).map((content) => ({ text: { content } }));
 
+// Phụ thuộc ghi bằng chữ: ngăn bằng chấm phẩy (tên task có thể chứa dấu phẩy), không có thì bằng phẩy.
+const names = (text) => text.split(text.includes(';') ? ';' : ',').map((s) => s.trim()).filter(Boolean);
+
+// Đọc được cả bảng do web tạo (Tên, Hạng mục) và bảng kế hoạch của dự án (Tên việc, Vai, Nhánh Git).
 function toTask(page) {
   const p = page.properties;
   const deps = p['Phụ thuộc'];
   return {
     id: page.id,
     url: page.url,
-    title: plain(p['Tên']?.title) || '(không tên)',
-    category: p['Hạng mục']?.select?.name ?? '',
+    title: plain((p['Tên'] ?? p['Tên việc'])?.title) || '(không tên)',
+    // Có cột Vai thì vai lấy từ đó, còn Hạng mục là phân loại riêng của dự án.
+    category: (p['Vai'] ?? p['Hạng mục'])?.select?.name ?? '',
+    area: p['Vai'] ? (p['Hạng mục']?.select?.name ?? '') : '',
+    priority: p['Ưu tiên']?.select?.name ?? '',
     status: p['Trạng thái']?.select?.name ?? 'To do',
-    deps:
-      deps?.type === 'relation'
-        ? deps.relation.map((r) => r.id)
-        : plain(deps?.rich_text).split(',').map((s) => s.trim()).filter(Boolean),
+    deps: deps?.type === 'relation' ? deps.relation.map((r) => r.id) : names(plain(deps?.rich_text)),
+    criteria: plain(p['Tiêu chí hoàn thành']?.rich_text),
     result: plain(p['Kết quả']?.rich_text),
     feedback: plain(p['Phản hồi']?.rich_text),
     readMore: plain(p['Đọc thêm']?.rich_text),
-    branch: plain(p['Nhánh']?.rich_text),
+    branch: plain((p['Nhánh'] ?? p['Nhánh Git'])?.rich_text),
   };
 }
 
@@ -73,7 +78,8 @@ function notionStore({ token, dataSourceId, fetchImpl }) {
       tasks.push(...page.results.map(toTask));
       start_cursor = page.has_more ? page.next_cursor : undefined;
     } while (start_cursor);
-    return tasks;
+    // "02..." đứng trước "10...", để vai nhận đúng việc theo thứ tự kế hoạch.
+    return tasks.sort((a, b) => a.title.localeCompare(b.title, 'vi', { numeric: true }));
   }
 
   return {
@@ -83,7 +89,8 @@ function notionStore({ token, dataSourceId, fetchImpl }) {
       // Chỉ đọc task thuộc bảng Tasks, không đọc trang tùy ý trong workspace.
       const task = (await listTasks()).find((t) => t.id === id);
       if (!task) return null;
-      return { ...task, content: await blockText(id) };
+      const content = [task.criteria && `Tiêu chí hoàn thành: ${task.criteria}`, await blockText(id)].filter(Boolean).join('\n');
+      return { ...task, content };
     },
     async updateTask(id, { status, feedback }) {
       const properties = {};
@@ -92,11 +99,12 @@ function notionStore({ token, dataSourceId, fetchImpl }) {
       await call(`/pages/${id}`, 'PATCH', { properties });
     },
     async createTask({ title, category, content }) {
+      const { properties: columns } = await call(`/data_sources/${dataSourceId}`);
       await call('/pages', 'POST', {
         parent: { type: 'data_source_id', data_source_id: dataSourceId },
         properties: {
-          'Tên': { title: rich(title) },
-          'Hạng mục': { select: { name: category } },
+          [columns['Tên việc'] ? 'Tên việc' : 'Tên']: { title: rich(title) },
+          [columns['Vai'] ? 'Vai' : 'Hạng mục']: { select: { name: category } },
           'Trạng thái': { select: { name: 'To do' } },
         },
         children: String(content ?? '')
@@ -136,35 +144,44 @@ async function createTasksDatabase(token, pageId, fetchImpl) {
   return id;
 }
 
-const NEEDED = { 'Tên': 'title', 'Hạng mục': 'select', 'Trạng thái': 'select' };
+// Mỗi mục cần ít nhất một trong các cột, đúng kiểu.
+const NEEDED = [[['Tên', 'Tên việc'], 'title'], [['Hạng mục', 'Vai'], 'select'], [['Trạng thái'], 'select']];
+const TASKS_TITLE = /^(\d+\.\s*)?tasks$/i;
 
 /**
- * `id` là link bảng Tasks hoặc trang dự án. Ưu tiên dùng bảng có sẵn, chỉ tạo mới khi trang chưa có
- * bảng nào tên "Tasks". Trả về data source id.
+ * `id` là link bảng task hoặc trang dự án. Ưu tiên bảng có sẵn (bảng có cột Vai trước),
+ * chỉ tạo mới khi trang chưa có bảng task nào. Trả về data source id.
  */
 async function connectTasks(token, id, fetchImpl) {
   const call = notionClient(token, fetchImpl);
-  const use = async (database) => {
+  const inspect = async (database) => {
     const source = database.data_sources[0].id;
     const { properties } = await call(`/data_sources/${source}`);
-    const missing = Object.keys(NEEDED).filter((name) => properties[name]?.type !== NEEDED[name]);
-    if (missing.length) {
-      throw Object.assign(new Error(`Bảng này thiếu cột đúng kiểu: ${missing.join(', ')}`), { status: 400 });
-    }
-    return source;
+    const missing = NEEDED.filter(([columns, type]) => !columns.some((c) => properties[c]?.type === type))
+      .map(([columns]) => columns[0]);
+    return { source, missing, planned: Boolean(properties['Vai']) };
+  };
+  const pick = (tables) => {
+    const good = tables.filter((t) => !t.missing.length);
+    const chosen = good.find((t) => t.planned) ?? good[0];
+    if (chosen) return chosen.source;
+    throw Object.assign(new Error(`Bảng này thiếu cột đúng kiểu: ${tables[0].missing.join(', ')}`), { status: 400 });
   };
 
   const database = await call(`/databases/${id}`).catch(() => null);
-  if (database) return use(database);
+  if (database) return pick([await inspect(database)]);
+  const found = [];
   let cursor;
   do {
     const q = cursor ? `&start_cursor=${cursor}` : '';
     const page = await call(`/blocks/${id}/children?page_size=100${q}`);
-    const found = page.results.find((b) => b.type === 'child_database' && b.child_database.title.trim() === 'Tasks');
-    if (found) return use(await call(`/databases/${found.id}`));
+    found.push(...page.results.filter((b) => b.type === 'child_database' && TASKS_TITLE.test(b.child_database.title.trim())));
     cursor = page.has_more ? page.next_cursor : null;
   } while (cursor);
-  return createTasksDatabase(token, id, fetchImpl);
+  if (!found.length) return createTasksDatabase(token, id, fetchImpl);
+  const tables = [];
+  for (const b of found) tables.push(await inspect(await call(`/databases/${b.id}`)));
+  return pick(tables);
 }
 
 module.exports = { toTask, notionClient, notionStore, createTasksDatabase, connectTasks };

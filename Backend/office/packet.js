@@ -19,6 +19,7 @@ function rolePacket(roleId, task, tasks, { repo, note, brief } = {}) {
     `TASK: ${task.title} (${task.status})`,
   ];
   if (task.url) lines.push(`Link: ${task.url}`);
+  if (task.area) lines.push(`Hạng mục: ${task.area}. Trên bảng task, vai nhận việc ghi ở cột "Vai".`);
   if (task.readMore) lines.push(`Đọc thêm: ${task.readMore}`);
   const waiting = unmetDeps(task, tasks);
   if (waiting.length) {
