@@ -266,7 +266,7 @@ export function officeScene(canvas, { onPick, onAct, onBoard, onTv, onFiles, onP
         const row = ROW[p.dir === 'left' ? 'right' : p.dir];
         drawn[id] = p.pos;
         layers.push({
-          z: y + 2,
+          z: p.z ?? y + 2,
           paint: () =>
             sprite(images[`char_${id}`], x - 8, y - 30, p.dir === 'left', p.frame * 16, row * 32, 16, 32),
         });
@@ -304,10 +304,10 @@ export function officeScene(canvas, { onPick, onAct, onBoard, onTv, onFiles, onP
       for (const [id, p] of poses) {
         const [x, y] = p.pos;
         // Mọi nhãn nằm trên đầu, xếp chồng: tên, việc đang làm, lời gọi.
-        const task = p.anim === 'sit' ? '' : actors[id]?.label || (id === 'tt' && internBusy ? 'đang làm...' : '');
+        const task = meeting ? '' : actors[id]?.label || (id === 'tt' && internBusy ? 'đang làm...' : '');
         label(names[id] ? `${names[id]} · ${NAMES[id]}` : NAMES[id], x, y - 27, '#fff');
         if (task) label(task.length > 18 ? `${task.slice(0, 17)}…` : task, x, y - 34, '#c9d4ff');
-        if (p.anim === 'sit') continue;
+        if (meeting) continue;
         if (p.bubble) label(p.bubble, x, y - (task ? 41 : 34), '#fff');
         else if (p.ready) label('Sẵn sàng', x, y - (task ? 41 : 34), '#9be7a8');
         if (p.state === 'help') label('! cần bạn', x, y - (task ? 41 : 34), '#ffb4a9');

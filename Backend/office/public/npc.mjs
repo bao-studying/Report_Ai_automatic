@@ -22,6 +22,19 @@ export const SPOTS = [
   { id: 'ca-phe-1', cell: [12, 6], dir: 'right', anim: 'stand', bubble: '☕', time: [4, 7] },
   { id: 'ca-phe-2', cell: [17, 5], dir: 'left', anim: 'stand', bubble: '☕', time: [4, 7] },
 ];
+// Ghế ngồi nghỉ: pos là chỗ ngồi (pixel), z là lớp vẽ so với đồ đạc.
+// owner: ghế làm việc của người đó, họ có việc thì người khác phải đứng dậy.
+const seatAt = (id, x, y, dir, extra) => ({ id, pos: [x, y], dir, ...extra });
+export const SIT_SPOTS = [
+  seatAt('ghe-go', 56, 126, 'right', { z: 145 }),
+  seatAt('sofa-tren-1', 232, 80, 'down', { z: 81 }),
+  seatAt('sofa-tren-2', 248, 80, 'down', { z: 81 }),
+  seatAt('sofa-trai', 217, 108, 'right', { z: 113 }),
+  seatAt('sofa-phai', 263, 108, 'left', { z: 113 }),
+  seatAt('sofa-duoi', 240, 123, 'up', { z: 125 }),
+];
+const SIT_BUBBLES = ['', '💭', '📱', '☕', '😌', '📖'];
+
 // Việc nhỏ làm ngay tại chỗ.
 const GESTURES = [
   { bubble: '🥱', anim: 'stand', time: [2, 3] },
@@ -68,6 +81,19 @@ export function createCrowd({ walk, seats, meetingSeats = {}, homes = HOMES, ran
     }
   }
   const assigned = (n) => n.want === 'work' || n.want === 'help';
+  // Ghế nghỉ gồm ghế cố định, ghế làm việc và ghế phòng họp (khi không họp).
+  const sitSpots = [
+    ...SIT_SPOTS,
+    ...ids.map((id) => ({ id: `ban-${id}`, owner: id, ...seats[id] })),
+    ...Object.entries(meetingSeats).map(([id, s]) => ({ id: `hop-${id}`, ...s })),
+  ].map((s) => ({ ...s, sit: true, cell: nearestFree(walk, cellOf(s.pos)), anim: 'sit', time: [8, 18] }));
+
+  /** Rời ghế: bước ra ô trống cạnh đó rồi mới làm việc khác. */
+  function standUp(n) {
+    const { cell } = n.spot;
+    release(n);
+    Object.assign(n, { mode: 'walk', anim: 'walk', bubble: '', path: [centerOf(cell)] });
+  }
 
   function release(n) {
     if (n.spot?.id && taken.get(n.spot.id) === n.id) taken.delete(n.spot.id);
@@ -130,6 +156,17 @@ export function createCrowd({ walk, seats, meetingSeats = {}, homes = HOMES, ran
     return true;
   }
 
+  function trySit(n) {
+    const options = sitSpots.filter((s) => !taken.has(s.id) && !(s.owner && assigned(npcs[s.owner])));
+    const spot = options[Math.floor(rand() * options.length)];
+    const route = spot && findPath(walk, cellOf(n.pos), spot.cell);
+    if (!route) return false;
+    taken.set(spot.id, n.id);
+    const bubble = SIT_BUBBLES[Math.floor(rand() * SIT_BUBBLES.length)];
+    Object.assign(n, { mode: 'spot', spot: { ...spot, bubble }, path: [...route, spot.pos], timer: null });
+    return true;
+  }
+
   function gesture(n) {
     const spot = GESTURES[Math.floor(rand() * GESTURES.length)];
     Object.assign(n, { mode: 'spot', spot, path: [], timer: null });
@@ -169,7 +206,8 @@ export function createCrowd({ walk, seats, meetingSeats = {}, homes = HOMES, ran
 
   function choose(n) {
     const roll = rand();
-    const done = roll < 0.35 ? trySpot(n) : roll < 0.5 ? tryChat(n) : roll < 0.65 ? gesture(n) : false;
+    const done =
+      roll < 0.3 ? trySit(n) : roll < 0.55 ? trySpot(n) : roll < 0.65 ? tryChat(n) : roll < 0.75 ? gesture(n) : false;
     if (!done && !tryWander(n)) n.timer = between([1, 3]);
   }
 
@@ -219,8 +257,12 @@ export function createCrowd({ walk, seats, meetingSeats = {}, homes = HOMES, ran
         n.bubble = n.spot.bubble;
         n.timer -= dt;
         if (n.timer <= 0) {
-          rest(n, between([1, 2.5]));
-          glance(n);
+          if (n.spot.sit) {
+            standUp(n);
+          } else {
+            rest(n, between([1, 2.5]));
+            glance(n);
+          }
         }
         break;
       case 'approach': {
@@ -266,6 +308,12 @@ export function createCrowd({ walk, seats, meetingSeats = {}, homes = HOMES, ran
     const inMeeting = (n) => meeting && meetingSeats[n.id];
     for (const n of Object.values(npcs)) {
       n.want = states[n.id] ?? 'idle';
+      // Chủ ghế có việc thì người ngồi nhờ đứng dậy.
+      if (assigned(n)) {
+        for (const other of Object.values(npcs)) {
+          if (other !== n && other.spot?.owner === n.id) standUp(other);
+        }
+      }
       if (inMeeting(n)) {
         if (still) Object.assign(n, { mode: 'meet', path: [], pos: meetingSeats[n.id].pos });
         else if (n.mode !== 'meet') goToMeeting(n);
@@ -308,6 +356,7 @@ export function createCrowd({ walk, seats, meetingSeats = {}, homes = HOMES, ran
           }
         }
       }
+      if (n.frozen && n.anim === 'sit') continue; // đang ngồi thì cứ ngồi chờ
       if (n.frozen) {
         n.anim = 'stand';
         n.bubble = '';
@@ -323,6 +372,7 @@ export function createCrowd({ walk, seats, meetingSeats = {}, homes = HOMES, ran
         return [n.id, {
           pos: help ? [n.pos[0], n.pos[1] + 2] : n.pos,
           dir: n.dir, anim: n.anim, bubble: n.bubble, ready: n.frozen, want: n.want,
+          z: n.anim === 'sit' ? n.spot?.z : undefined,
         }];
       }),
     );

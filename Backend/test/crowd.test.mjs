@@ -26,7 +26,8 @@ test('đi dạo ngẫu nhiên không bao giờ bước vào ô cấm', () => {
   const crowd = createCrowd({ walk, seats, rand: seeded(7) });
   for (let i = 0; i < 6000; i++) {
     for (const p of Object.values(crowd.update(0.05, {}))) {
-      assert.ok(isFree(walk, ...cellOf(p.pos)), `ở ô cấm ${cellOf(p.pos)}`);
+      // Ngồi ghế và bước vào, ra ghế thì được đè lên ô đồ đạc.
+      if (p.anim === 'stand') assert.ok(isFree(walk, ...cellOf(p.pos)), `đứng ở ô cấm ${cellOf(p.pos)}`);
     }
   }
 });
@@ -70,7 +71,23 @@ test('họp: mọi người vào ngồi đúng ghế, tan họp thì rời phòn
   }
   for (let i = 0; i < 1500; i++) out = crowd.update(0.05, { states });
   assert.deepEqual(out.db.pos, seats.db.pos);
-  for (const id of ['be', 'fe', 'dp', 'tt']) assert.ok(isFree(walk, ...cellOf(out[id].pos)), id);
+  for (const id of ['be', 'fe', 'dp', 'tt']) assert.ok(out[id].anim !== 'stand' || isFree(walk, ...cellOf(out[id].pos)), id);
+});
+
+test('rảnh thì ngồi nhiều ghế khác nhau, không ai ngồi chồng, và nhường ghế cho chủ', () => {
+  const crowd = createCrowd({ walk, seats, meetingSeats: MEETING_SEATS, rand: seeded(9) });
+  const used = new Set();
+  let out;
+  for (let i = 0; i < 20000; i++) {
+    out = crowd.update(0.05, {});
+    const sitting = Object.values(out).filter((p) => p.anim === 'sit').map((p) => String(p.pos));
+    assert.equal(new Set(sitting).size, sitting.length);
+    sitting.forEach((p) => used.add(p));
+  }
+  assert.ok(used.size >= 6, `mới dùng ${used.size} ghế`);
+  for (let i = 0; i < 1500; i++) out = crowd.update(0.05, { states: { db: 'work' } });
+  assert.deepEqual(out.db.pos, seats.db.pos);
+  for (const id of ['be', 'fe', 'dp', 'tt']) assert.notDeepEqual(out[id].pos, seats.db.pos);
 });
 
 const reload = (value) => JSON.parse(JSON.stringify(value));
