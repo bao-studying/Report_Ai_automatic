@@ -8,11 +8,21 @@
 </head>
 <body>
   <form id="login" hidden>
-    <h1>Văn phòng agent</h1>
-    <label>Email <input type="email" id="email" autocomplete="username" required></label>
-    <label>Mật khẩu <input type="password" id="password" autocomplete="current-password" required></label>
-    <button>Vào</button>
-    <p id="login-error" class="error"></p>
+    <div class="brand">
+      <img src="pixel/PC_FRONT_ON_1.png" alt="" width="48">
+      <h1>Văn phòng agent</h1>
+      <p>Đăng nhập để vào làm việc</p>
+    </div>
+    <label>Email <input type="email" id="email" autocomplete="username" placeholder="ban@gmail.com" required></label>
+    <label>Mật khẩu
+      <span class="password">
+        <input type="password" id="password" autocomplete="current-password" required>
+        <button type="button" id="toggle-password" aria-pressed="false">Hiện</button>
+      </span>
+    </label>
+    <label class="check"><input type="checkbox" id="remember"> Ghi nhớ đăng nhập 30 ngày</label>
+    <p id="login-error" class="error" role="alert"></p>
+    <button id="login-submit" class="primary">Vào văn phòng</button>
     <a href="/report/">Đăng ký, quên mật khẩu hoặc vào web báo cáo</a>
   </form>
 

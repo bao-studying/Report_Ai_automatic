@@ -3,6 +3,7 @@ const basicAuth = require("basic-auth");
 
 const User = require("../models/User");
 const { hashPassword, verifyPassword } = require("./password");
+const { isToken, verifyToken } = require("./remember");
 
 // Chặn dò mật khẩu: sai 10 lần trong 15 phút thì khóa tạm (theo IP + tài khoản)
 const MAX_FAILS = 10;
@@ -32,13 +33,19 @@ async function authenticate(email, pass, ip) {
     return { status: 429, error: "Sai mật khẩu quá nhiều lần. Thử lại sau 15 phút." };
   }
   const account = await User.findOne({ email: name }).lean();
-  if (!account || !(await verifyPassword(pass, account.passwordHash))) {
+  const remembered = isToken(pass);
+  const valid =
+    account &&
+    (remembered
+      ? verifyToken(account, pass)
+      : await verifyPassword(pass, account.passwordHash));
+  if (!valid) {
     recordFail(key);
     return denied;
   }
   fails.delete(key);
   if (account.disabled) return { status: 403, error: "Tài khoản đã bị khóa." };
-  return { account };
+  return { account, remembered };
 }
 
 // Không gửi WWW-Authenticate để trình duyệt không bật popup đè lên màn đăng nhập
@@ -49,6 +56,7 @@ async function authMiddleware(req, res, next) {
     return res.status(result.status).json({ error: result.error });
   }
   req.account = result.account;
+  req.remembered = result.remembered;
   next();
 }
 

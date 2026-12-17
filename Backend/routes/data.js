@@ -3,12 +3,19 @@ const express = require("express");
 const { modelsFor } = require("../utils/tenant");
 const { isValidRunTime } = require("../utils/schedule");
 const bot = require("../utils/bot");
+const { issueToken } = require("../utils/remember");
 
 const router = express.Router();
 
 router.get("/me", (req, res) => {
   const { email, role, canRunBot } = req.account;
   res.json({ email, isAdmin: role === "admin", canRunBot });
+});
+
+// Chỉ cấp mã khi vừa đăng nhập bằng mật khẩu, để mã không tự gia hạn mãi.
+router.post("/remember", (req, res) => {
+  if (req.remembered) return res.status(403).json({ error: "Cần đăng nhập bằng mật khẩu." });
+  res.set("Cache-Control", "no-store").json({ token: issueToken(req.account) });
 });
 
 router.get("/reports", async (req, res) => {

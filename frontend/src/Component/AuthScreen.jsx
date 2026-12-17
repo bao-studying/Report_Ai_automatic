@@ -31,6 +31,7 @@ export default function AuthScreen({ initialMode = "login", onLogin }) {
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
   const [otp, setOtp] = useState("");
+  const [remember, setRemember] = useState(false);
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState(null);
 
@@ -70,7 +71,7 @@ export default function AuthScreen({ initialMode = "login", onLogin }) {
     e.preventDefault();
     run(async () => {
       if (mode === "login") {
-        await loginUser({ username: email.trim(), password });
+        await loginUser({ username: email.trim(), password, remember });
         onLogin();
         return;
       }
@@ -148,6 +149,18 @@ export default function AuthScreen({ initialMode = "login", onLogin }) {
               value={confirm}
               onChange={(e) => setConfirm(e.target.value)}
             />
+          )}
+
+          {mode === "login" && (
+            <label className="flex items-center gap-2 min-h-11 text-sm text-muted cursor-pointer">
+              <input
+                type="checkbox"
+                className="size-4 accent-gold"
+                checked={remember}
+                onChange={(e) => setRemember(e.target.checked)}
+              />
+              Ghi nhớ đăng nhập 30 ngày
+            </label>
           )}
 
           {message && (

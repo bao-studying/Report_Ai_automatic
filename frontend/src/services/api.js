@@ -21,10 +21,14 @@ const api = axios.create({
 // ==================== ĐĂNG NHẬP ====================
 // Giữ trong sessionStorage: đóng tab là phải đăng nhập lại
 const STORAGE_KEY = "finsight_auth";
+// "Ghi nhớ đăng nhập" giữ trong localStorage, chỉ chứa mã có hạn, không chứa mật khẩu
+const REMEMBER_KEY = "finsight_remember";
 
 function readStored() {
   try {
-    return JSON.parse(sessionStorage.getItem(STORAGE_KEY));
+    return JSON.parse(
+      sessionStorage.getItem(STORAGE_KEY) ?? localStorage.getItem(REMEMBER_KEY),
+    );
   } catch {
     return null;
   }
@@ -38,6 +42,7 @@ export function logout() {
   credentials = null;
   try {
     sessionStorage.removeItem(STORAGE_KEY);
+    localStorage.removeItem(REMEMBER_KEY);
   } catch {
     // trình duyệt chặn storage: bỏ qua
   }
@@ -100,7 +105,7 @@ export const verifyOtp = async (data) => {
   return response.data;
 };
 
-export const loginUser = async ({ username, password }) => {
+export const loginUser = async ({ username, password, remember }) => {
   credentials = { username, password };
   try {
     await getStatus(); // sai mật khẩu → server trả 401
@@ -108,8 +113,18 @@ export const loginUser = async ({ username, password }) => {
     credentials = null;
     throw err;
   }
+  if (remember) {
+    try {
+      const { token } = (await api.post("/api/remember")).data;
+      credentials = { username, password: token };
+    } catch {
+      remember = false; // không cấp được mã thì vẫn đăng nhập như thường
+    }
+  }
   try {
     sessionStorage.setItem(STORAGE_KEY, JSON.stringify(credentials));
+    if (remember) localStorage.setItem(REMEMBER_KEY, JSON.stringify(credentials));
+    else localStorage.removeItem(REMEMBER_KEY);
   } catch {
     // trình duyệt chặn storage: chỉ giữ trong bộ nhớ
   }

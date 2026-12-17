@@ -12,15 +12,23 @@ function el(tag, props = {}, ...children) {
 
 // Cùng khóa sessionStorage với web báo cáo, nên đăng nhập một lần dùng được cả hai.
 const AUTH_KEY = 'finsight_auth';
+const REMEMBER_KEY = 'finsight_remember';
 let auth = null;
 function readAuth() {
-  try { return JSON.parse(sessionStorage.getItem(AUTH_KEY)) ?? auth; } catch { return auth; }
+  try {
+    return JSON.parse(sessionStorage.getItem(AUTH_KEY) ?? localStorage.getItem(REMEMBER_KEY));
+  } catch {
+    return auth;
+  }
 }
-function saveAuth(value) {
+// remember: lưu thêm vào localStorage. Chỉ dùng với mã đăng nhập, không bao giờ với mật khẩu.
+function saveAuth(value, remember = false) {
   auth = value;
   try {
     if (value) sessionStorage.setItem(AUTH_KEY, JSON.stringify(value));
     else sessionStorage.removeItem(AUTH_KEY);
+    if (value && remember) localStorage.setItem(REMEMBER_KEY, JSON.stringify(value));
+    else localStorage.removeItem(REMEMBER_KEY);
   } catch {
     // trình duyệt chặn storage: chỉ giữ trong bộ nhớ
   }
@@ -41,7 +49,10 @@ async function api(path, body) {
     body: body && JSON.stringify(body),
   });
   const data = await res.json().catch(() => ({ error: `Lỗi ${res.status}` }));
-  if (res.status === 401) showLogin();
+  if (res.status === 401) {
+    saveAuth(null); // mã hết hạn hoặc mật khẩu đã đổi
+    showLogin();
+  }
   if (!res.ok) throw new Error(data.error);
   return data;
 }
@@ -292,9 +303,9 @@ function signOut() {
   showLogin();
 }
 $('#logout').onclick = signOut;
-// Đăng xuất bên web báo cáo (trong khung) thì văn phòng cũng đăng xuất.
+// Đăng xuất bên web báo cáo (trong khung) hoặc ở tab khác thì văn phòng cũng đăng xuất.
 window.addEventListener('storage', (event) => {
-  if (event.key === AUTH_KEY && !event.newValue) signOut();
+  if ([AUTH_KEY, REMEMBER_KEY].includes(event.key) && !event.newValue && !readAuth()) signOut();
 });
 
 $('#setup').onsubmit = async (event) => {
@@ -307,16 +318,34 @@ $('#setup').onsubmit = async (event) => {
   }
 };
 
+$('#toggle-password').onclick = (event) => {
+  const show = $('#password').type === 'password';
+  $('#password').type = show ? 'text' : 'password';
+  event.target.textContent = show ? 'Ẩn' : 'Hiện';
+  event.target.setAttribute('aria-pressed', String(show));
+};
+
 $('#login').onsubmit = async (event) => {
   event.preventDefault();
-  saveAuth({ username: $('#email').value.trim(), password: $('#password').value });
+  const submit = $('#login-submit');
+  submit.disabled = true;
+  submit.textContent = 'Đang vào...';
+  $('#login-error').textContent = '';
+  const username = $('#email').value.trim();
+  saveAuth({ username, password: $('#password').value });
   try {
+    if ($('#remember').checked) {
+      const { token } = await api('/api/remember', {});
+      saveAuth({ username, password: token }, true);
+    }
     await enter();
     $('#password').value = '';
-    $('#login-error').textContent = '';
   } catch (err) {
     saveAuth(null);
     $('#login-error').textContent = err.message;
+  } finally {
+    submit.disabled = false;
+    submit.textContent = 'Vào văn phòng';
   }
 };
 

@@ -2,7 +2,19 @@
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.5 system-ui, sans-serif; }
 main, #login { max-width: 1000px; margin: 0 auto; padding: 16px; }
-#login { max-width: 340px; display: grid; gap: 12px; }
+#login { max-width: 380px; margin: 8vh auto; display: grid; gap: 14px; padding: 28px 24px; background: var(--card); border: 1px solid var(--line); border-radius: 16px; box-shadow: 0 20px 50px #0006; }
+@media (max-width: 420px) { #login { margin: 16px; } }
+.brand { text-align: center; }
+.brand img { image-rendering: pixelated; }
+.brand p { margin: 4px 0 0; color: #9aa3bb; }
+#login input { min-height: 44px; }
+.password { display: flex; gap: 8px; align-items: center; }
+.password input { flex: 1; min-width: 0; }
+.password button { min-height: 44px; }
+.check { display: flex; gap: 8px; align-items: center; cursor: pointer; }
+#login .check input { width: 18px; height: 18px; min-height: 0; margin: 0; accent-color: var(--accent); }
+.primary { min-height: 44px; background: var(--accent); border-color: var(--accent); color: #1a1a1a; font-weight: 600; }
+#login a { text-align: center; }
 [hidden] { display: none !important; }
 header { display: flex; gap: 12px; align-items: baseline; flex-wrap: wrap; }
 h1 { font-size: 1.4rem; margin: 0; }
