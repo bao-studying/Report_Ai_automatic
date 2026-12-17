@@ -48,3 +48,9 @@ test("đọc trang con gồm cả bảng, không đọc trang ngoài dự án", 
   assert.equal(await store().projectPage("trang-khac"), null);
   assert.equal(await store().projectPage("cc-dd"), null);
 });
+
+test("trang đã xuất bản lên web thì dùng link bản web", async (t) => {
+  routes["/pages/proj"].public_url = "https://bao.notion.site/proj";
+  t.after(() => delete routes["/pages/proj"].public_url);
+  assert.equal((await store().project()).url, "https://bao.notion.site/proj");
+});

@@ -105,7 +105,7 @@ function notionStore({ token, dataSourceId, fetchImpl }) {
       .map((b) => ({ id: b.id, type: b.type === 'child_page' ? 'page' : 'database', title: b[b.type].title, url: link(b.id) }));
     return {
       title: plain(Object.values(page.properties).find((p) => p.type === 'title')?.title),
-      url: page.url,
+      url: page.public_url || page.url,
       intro: blocks.map((b) => plain(b[b.type]?.rich_text)).filter(Boolean).join('\n'),
       items,
     };
