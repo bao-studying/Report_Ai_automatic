@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { findPath, cellOf, isFree } from '../office/public/path.mjs';
+import { findPath, cellOf, isFree, closeBossRoom } from '../office/public/path.mjs';
 import { MEETING_SEATS, BOSS_SEAT } from '../office/public/meeting.mjs';
 import { createCrowd, HOMES, SPOTS, STOP_RADIUS } from '../office/public/npc.mjs';
 import { createBoss } from '../office/public/boss.mjs';
@@ -112,10 +112,16 @@ test('tải lại trang: Boss đứng đúng chỗ và đi tiếp đường đan
   assert.deepEqual(after.pos, before.pos);
 });
 
-test('phòng Boss: có lối vào, chỗ đứng trước máy tính đi được và máy tính chắn đường', () => {
-  const stand = [Math.floor(376 / 16), Math.floor(92 / 16)];
+test('phòng Boss: Boss vào được tới máy tính, nhân vật khác bị chặn ở cửa kính', () => {
+  const stand = [Math.floor(360 / 16), Math.floor(92 / 16)];
   assert.ok(isFree(walk, ...stand));
-  assert.ok(findPath(walk, HOMES.fe, stand), 'từ văn phòng tới máy tính của Boss');
-  assert.ok(!isFree(walk, 23, 3) && !isFree(walk, 23, 4), 'bàn Boss không đi xuyên được');
-  assert.equal(walk[0].length, 28);
+  assert.ok(findPath(walk, HOMES.fe, stand), 'Boss đi từ văn phòng tới máy tính');
+  assert.ok(!isFree(walk, 22, 3) && !isFree(walk, 22, 4), 'bàn Boss không đi xuyên được');
+  assert.equal(walk[0].length, 26);
+  const closed = closeBossRoom(walk);
+  assert.equal(findPath(closed, HOMES.fe, stand), null);
+  const crowd = createCrowd({ walk: closed, seats, rand: seeded(5) });
+  for (let i = 0; i < 6000; i++) {
+    for (const p of Object.values(crowd.update(0.05, {}))) assert.ok(cellOf(p.pos)[0] < 19, `vào phòng Boss ${cellOf(p.pos)}`);
+  }
 });

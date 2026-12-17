@@ -21,10 +21,6 @@ export const SPOTS = [
   { id: 'cay-2', cell: [17, 2], dir: 'right', anim: 'stand', bubble: '🌱', time: [3, 5] },
   { id: 'ca-phe-1', cell: [12, 6], dir: 'right', anim: 'stand', bubble: '☕', time: [4, 7] },
   { id: 'ca-phe-2', cell: [17, 5], dir: 'left', anim: 'stand', bubble: '☕', time: [4, 7] },
-  // Phòng Boss
-  { id: 'sach-3', cell: [21, 2], dir: 'up', anim: 'read', bubble: '📖', time: [6, 10] },
-  { id: 'sach-4', cell: [25, 2], dir: 'up', anim: 'read', bubble: '📖', time: [6, 10] },
-  { id: 'ca-phe-3', cell: [21, 12], dir: 'right', anim: 'stand', bubble: '☕', time: [4, 7] },
 ];
 // Việc nhỏ làm ngay tại chỗ.
 const GESTURES = [

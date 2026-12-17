@@ -1,11 +1,12 @@
 // Văn phòng pixel: hình và bản đồ từ pixel-agents (xem pixel/CREDITS.txt).
 import { createBoss } from './boss.mjs';
 import { createCrowd } from './npc.mjs';
+import { closeBossRoom } from './path.mjs';
 import { BOSS_SEAT, MEETING_SEATS, TABLE } from './meeting.mjs';
 
 const T = 16;
 const OFFICE_W = 20 * T; // văn phòng và phòng họp
-const W = 28 * T; // thêm phòng Boss bên phải
+const W = 26 * T; // thêm phòng Boss nhỏ bên phải
 const H = 19 * T; // 12 hàng văn phòng + 7 hàng phòng họp
 const SCALE = 3;
 const IDS = ['db', 'be', 'fe', 'dp', 'tt'];
@@ -38,7 +39,9 @@ const BOARD = { x: 212, y: 4, w: 56, h: 26 };
 const TV = { x: 96, y: 197, w: 64, h: 27, stand: [128, 232] };
 const FILES = { x: 248, y: 197, w: 32, h: 27, stand: [264, 232] };
 // Máy tính trong phòng Boss: bấm vào máy, hoặc đứng ở `stand` rồi Enter, để mở các khung quản lý.
-const PC = { x: 368, y: 48, w: 16, h: 32, stand: [376, 92] };
+const PC = { x: 352, y: 48, w: 16, h: 32, stand: [360, 92] };
+// Cửa kính phòng Boss: chỉ Boss ra vào được, tự mở khi Boss đứng gần.
+const GLASS = { x: 304, y: 112, w: 16, h: 48 };
 const inside = (box, x, y) => x >= box.x && x <= box.x + box.w && y >= box.y && y <= box.y + box.h;
 
 const load = (name) =>
@@ -69,6 +72,7 @@ export function officeScene(canvas, { onPick, onAct, onBoard, onTv, onFiles, onP
   const bossAnchor = [BOSS_SEAT.pos[0] - 8, BOSS_SEAT.pos[1]]; // ô trống cạnh ghế
   let near; // vai hoặc đồ vật đứng gần Boss nhất
   let nearShown; // gợi ý đã báo cho trang
+  let doorOpen = 0; // 0 khép, 1 mở hết
   let pcOpen = false; // máy tính của Boss đang mở
   let openAtPc = false; // bấm vào máy: tới nơi sẽ tự mở
 
@@ -121,21 +125,38 @@ export function officeScene(canvas, { onPick, onAct, onBoard, onTv, onFiles, onP
     g.fillRect(x * SCALE, y * SCALE, w * SCALE, h * SCALE);
   };
 
-  // Phòng Boss vẽ bằng mã: tường, thảm và cửa thông sang phòng bên cạnh ở hàng 7-9.
+  // Phòng Boss vẽ bằng mã: tường, thảm; lối vào ở hàng 7-9 có cửa kính.
   function bossRoom() {
-    fill('#161e2b', OFFICE_W, 0, W - OFFICE_W, H);
-    fill('#283750', 320, 8, 112, 24);
-    fill('#000', 320, 31, 112, 1);
-    fill('#2f5d54', 320, 32, 112, H - 32);
-    for (let y = 32; y < H; y += 16) fill('#2a5249', 320, y, 112, 1);
-    for (let x = 320; x < 432; x += 16) fill('#2a5249', x, 32, 1, H - 32);
-    fill('#3f6990', 304, 112, 16, 48); // cửa: sàn phòng bên cạnh kéo sang
+    fill('#161e2b', OFFICE_W, 0, W - OFFICE_W, 192);
+    fill('#283750', 320, 8, 80, 24);
+    fill('#000', 320, 31, 80, 1);
+    fill('#2f5d54', 320, 32, 80, 160);
+    for (let y = 32; y < 192; y += 16) fill('#2a5249', 320, y, 80, 1);
+    for (let x = 320; x < 400; x += 16) fill('#2a5249', x, 32, 1, 160);
+    fill('#283750', 320, 192, 80, 6); // tường dưới
+    fill('#3f6990', GLASS.x, GLASS.y, GLASS.w, GLASS.h); // sàn dưới cửa
     fill('#283750', 304, 88, 16, 24); // đầu tường trên cửa
     fill('#000', 304, 111, 16, 1);
     g.font = '600 12px system-ui, sans-serif';
     g.textAlign = 'left';
     g.fillStyle = '#c9d4ff';
-    g.fillText('PHÒNG BOSS', 324 * SCALE, 128 * SCALE);
+    g.fillText('PHÒNG BOSS', 324 * SCALE, 117 * SCALE);
+  }
+
+  // Cửa kính trượt: hai cánh khép lại khi Boss ở xa, tách ra hai bên khi Boss lại gần.
+  function glassDoor(open) {
+    const gap = 3 + 21 * open; // độ rộng khe giữa hai cánh, tính bằng pixel bản đồ
+    const leaf = (GLASS.h - gap) / 2;
+    for (const y of [GLASS.y, GLASS.y + GLASS.h - leaf]) {
+      g.fillStyle = 'rgba(150,220,255,0.38)';
+      g.fillRect(GLASS.x * SCALE, y * SCALE, GLASS.w * SCALE, leaf * SCALE);
+      g.strokeStyle = '#bfe9f7';
+      g.lineWidth = 2;
+      g.strokeRect(GLASS.x * SCALE + 1, y * SCALE + 1, GLASS.w * SCALE - 2, leaf * SCALE - 2);
+      fill('rgba(255,255,255,0.5)', GLASS.x + 3, y + 3, 2, Math.max(0, leaf - 6)); // vệt phản chiếu
+    }
+    fill('#7b8aa6', GLASS.x, GLASS.y - 1, GLASS.w, 1);
+    fill('#7b8aa6', GLASS.x, GLASS.y + GLASS.h, GLASS.w, 1);
   }
 
   // Phòng họp vẽ bằng mã: tường, sàn và lối vào ở cột 12-13.
@@ -275,6 +296,9 @@ export function officeScene(canvas, { onPick, onAct, onBoard, onTv, onFiles, onP
       }
       const hint = near && ({ tv: 'xem tiến độ', files: 'mở hồ sơ', pc: 'mở máy tính' }[near] ?? `giao việc ${NAMES[near]}`);
       if (hint !== nearShown) onNear?.((nearShown = hint) ?? null);
+      const bossNearDoor = Math.hypot(bx - (GLASS.x + 8), by - (GLASS.y + 24)) < 34;
+      doorOpen += ((bossNearDoor ? 1 : 0) - doorOpen) * Math.min(1, dt * 8);
+      layers.push({ z: GLASS.y + GLASS.h, paint: () => glassDoor(doorOpen) });
       layers.sort((a, b) => a.z - b.z).forEach((layer) => layer.paint());
       // Nhãn vẽ sau cùng để không bị đồ đạc che.
       for (const [id, p] of poses) {
@@ -309,7 +333,7 @@ export function officeScene(canvas, { onPick, onAct, onBoard, onTv, onFiles, onP
       ]);
       const images = Object.fromEntries(await Promise.all([...names].map(async (n) => [n, await load(n)])));
       boss = createBoss(walk, at(5, 15).map((v, i) => (i ? v - 2 : v)), saved.boss);
-      crowd = createCrowd({ walk, seats: SEATS, meetingSeats: MEETING_SEATS, still, saved: saved.crowd });
+      crowd = createCrowd({ walk: closeBossRoom(walk), seats: SEATS, meetingSeats: MEETING_SEATS, still, saved: saved.crowd });
       start(images, scene.filter((item) => item.img !== 'LARGE_PAINTING'));
     })
     .catch((error) => {
