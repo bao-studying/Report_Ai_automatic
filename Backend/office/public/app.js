@@ -366,29 +366,53 @@ async function openOverview() {
   $('#dialog').className = 'wide';
 }
 
+let taskTab = ''; // tab đang xem, giữ lại khi đóng mở TV
+
+// Mỗi trạng thái một tab kèm số việc; bấm tab nào hiện danh sách của tab đó.
+function taskTabs() {
+  const of = (status) => board.tasks.filter((t) => t.status === status);
+  taskTab ||= ['Doing', 'Chờ tích hợp', 'Cần sửa', 'Blocked', 'To do'].find((s) => of(s).length) ?? 'To do';
+  const tabs = el('div', { className: 'tabs', role: 'tablist', ariaLabel: 'Trạng thái task' });
+  const list = el('section', { className: 'group', role: 'tabpanel' });
+  const show = (status) => {
+    taskTab = status;
+    for (const tab of tabs.children) tab.ariaSelected = String(tab.dataset.status === status);
+    const items = of(status);
+    list.replaceChildren(...(items.length ? items.map((t) => {
+      const row = button('', () => openTask(t.id), { className: 'task' });
+      row.append(el('span', { textContent: t.title }), t.category ? chip(t.category, COLORS[t.category]) : '',
+        ...(t.waiting.length ? [el('small', { className: 'muted', textContent: `Chờ: ${t.waiting.join(', ')}` })] : []));
+      return row;
+    }) : [el('p', { className: 'muted', textContent: `Không có việc nào ở mục ${status}.` })]));
+  };
+  for (const status of board.statuses) {
+    const tab = button(status, () => show(status), { role: 'tab' });
+    tab.dataset.status = status;
+    tab.style.setProperty('--tone', STATUS_COLORS[status]);
+    tab.append(el('b', { textContent: of(status).length }));
+    tabs.append(tab);
+  }
+  show(taskTab);
+  return el('div', {}, tabs, list);
+}
+
 function openProgress() {
   if (!board) return;
   const done = board.tasks.filter((t) => t.status === 'Done').length;
   const total = board.tasks.length; // gồm cả task Điều phối
-  const groups = board.statuses
-    .map((status) => [status, board.tasks.filter((t) => t.status === status)])
-    .filter(([, items]) => items.length);
+  // Chưa nối hoặc lỗi Notion thì ô nối dự án phải ở trên cùng; bình thường thì xuống cuối.
+  const notion = notionPanel();
+  const needsSetup = !board.notion.connected || board.notion.error;
   openDialog('Tiến độ dự án',
-    board.notion.connected ? button('📘 Tổng quan dự án', openOverview) : '',
-    notionPanel(),
+    needsSetup ? notion : '',
+    el('h3', { textContent: `Danh sách task (${board.tasks.length})` }),
+    taskTabs(),
     el('div', { className: 'meters' },
       meter('Toàn dự án', done, total, total ? Math.round((done * 100) / total) : 0, '#eceff7'),
       ...board.progress.map((p) => meter(p.category, p.done, p.total, p.percent, COLORS[p.category]))),
     ...(github ? [el('p', { className: 'muted', textContent: github })] : []),
-    el('h3', { textContent: `Danh sách task (${board.tasks.length})` }),
-    ...(groups.length ? groups.map(([status, items]) => el('section', { className: 'group' },
-      el('h4', {}, chip(`${status} · ${items.length}`, STATUS_COLORS[status])),
-      ...items.map((t) => {
-        const row = button('', () => openTask(t.id), { className: 'task' });
-        row.append(el('span', { textContent: t.title }), t.category ? chip(t.category, COLORS[t.category]) : '',
-          ...(t.waiting.length ? [el('small', { className: 'muted', textContent: `Chờ: ${t.waiting.join(', ')}` })] : []));
-        return row;
-      }))) : [el('p', { className: 'muted', textContent: 'Chưa có task nào.' })]));
+    board.notion.connected ? button('📘 Tổng quan dự án', openOverview) : '',
+    needsSetup ? '' : notion);
   $('#dialog').className = 'wide';
 }
 

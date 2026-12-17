@@ -106,3 +106,8 @@ html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
 @media (max-height: 560px) { #login { margin: 8px auto; padding: 14px; gap: 8px; } .brand img { display: none; } }
 
 .doc { white-space: pre-wrap; overflow-wrap: anywhere; }
+
+.tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+.tabs button { display: flex; align-items: center; gap: 6px; border-bottom: 3px solid transparent; }
+.tabs button b { color: var(--tone); }
+.tabs button[aria-selected="true"] { border-color: var(--tone); }
