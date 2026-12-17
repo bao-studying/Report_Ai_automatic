@@ -1,5 +1,6 @@
 // Văn phòng pixel: hình và bản đồ từ pixel-agents (xem pixel/CREDITS.txt).
 import { createBoss } from './boss.js';
+import { createCrowd } from './npc.mjs';
 
 const T = 16;
 const W = 20 * T;
@@ -17,14 +18,6 @@ const SEATS = {
   fe: { pos: at(3, 18), dir: 'right' },
   dp: { pos: at(7, 16), dir: 'left' },
   tt: { pos: at(7, 18), dir: 'left' },
-};
-// Đoạn đi dạo khi rảnh: đi ngang qua lại, không xuyên tường.
-const WALKS = {
-  db: [at(12, 12), at(18, 12)],
-  be: [at(11, 18), at(17, 18)],
-  fe: [at(1, 15), at(9, 15)],
-  dp: [at(11, 20), at(18, 20)],
-  tt: [at(1, 20), at(9, 20)],
 };
 
 const load = (name) =>
@@ -65,37 +58,31 @@ export function officeScene(canvas, onPick, onAct = onPick) {
     g.fillText(value, cx, y * SCALE);
   }
 
-  // Một nhân vật: vị trí, hướng và khung hình theo trạng thái.
-  function pose(id, time) {
-    const state = id === 'tt' ? (internBusy ? 'work' : 'idle') : (actors[id]?.state ?? 'idle');
-    const seat = SEATS[id];
-    if (state === 'work') {
-      const frame = still ? 3 : 3 + (Math.floor(time / 280) % 2);
-      return { state, pos: seat.pos, dir: seat.dir, frame };
-    }
-    if (state === 'help') return { state, pos: [seat.pos[0], seat.pos[1] + 2], dir: 'down', frame: 1 };
-    const [a, b] = WALKS[id];
-    const span = b[0] - a[0];
-    const i = IDS.indexOf(id);
-    const travel = still ? i * 20 : time / 45 + i * 57;
-    const phase = travel % (span * 2);
-    return {
-      state,
-      pos: [a[0] + (phase < span ? phase : span * 2 - phase), a[1]],
-      dir: phase < span ? 'right' : 'left',
-      frame: still ? 1 : [0, 1, 2, 1][Math.floor(time / 150) % 4],
-    };
+  // Khung hình theo hành động: đi bộ, đứng, ngồi gõ phím, hoặc ngồi chờ giúp.
+  function frameOf(anim, time) {
+    if (still) return anim === 'work' ? 3 : 1;
+    if (anim === 'walk') return [0, 1, 2, 1][Math.floor(time / 150) % 4];
+    if (anim === 'work') return 3 + (Math.floor(time / 280) % 2);
+    return 1;
   }
 
-  function start(images, scene) {
+  function start(images, scene, crowd) {
     let last;
     function draw(time) {
-      const moving = boss.step(Math.min(0.05, (time - (last ?? time)) / 1000));
+      const dt = Math.min(0.05, (time - (last ?? time)) / 1000);
       last = time;
+      const moving = boss.step(dt);
       g.imageSmoothingEnabled = false;
       g.clearRect(0, 0, canvas.width, canvas.height);
       sprite(images.bg, 0, 0);
-      const poses = IDS.map((id) => [id, pose(id, time)]);
+      const states = Object.fromEntries(
+        IDS.map((id) => [id, id === 'tt' ? (internBusy ? 'work' : 'idle') : (actors[id]?.state ?? 'idle')]),
+      );
+      const crew = crowd.update(dt, { states, boss: boss.pos });
+      const poses = IDS.map((id) => {
+        const c = crew[id];
+        return [id, { ...c, state: states[id], frame: frameOf(c.anim, time) }];
+      });
       const layers = scene.map((item) => {
         let image = images[item.img];
         const lit = poses.some(
@@ -134,6 +121,8 @@ export function officeScene(canvas, onPick, onAct = onPick) {
         const task = actors[id]?.label || (id === 'tt' && internBusy ? 'đang làm...' : '');
         label(NAMES[id], x, y - 27, '#fff');
         if (task) label(task.length > 18 ? `${task.slice(0, 17)}…` : task, x, y - 34, '#c9d4ff');
+        if (p.bubble) label(p.bubble, x, y - (task ? 41 : 34), '#fff');
+        else if (p.ready) label('Sẵn sàng', x, y - (task ? 41 : 34), '#9be7a8');
         if (p.state === 'help') label('! cần bạn', x, y - (task ? 41 : 34), '#ffb4a9');
       }
       label('Boss (bạn)', bx, by - 27, '#ffd76a');
@@ -155,7 +144,7 @@ export function officeScene(canvas, onPick, onAct = onPick) {
       ]);
       const images = Object.fromEntries(await Promise.all([...names].map(async (n) => [n, await load(n)])));
       boss = createBoss(walk, at(5, 15).map((v, i) => (i ? v - 2 : v)));
-      start(images, scene);
+      start(images, scene, createCrowd({ walk, seats: SEATS, still }));
     })
     .catch((error) => {
       g.fillStyle = '#ffb4a9';

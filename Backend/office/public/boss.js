@@ -1,5 +1,6 @@
 // Nhân vật Boss do người dùng điều khiển. Toạ độ là điểm giữa chân, tính bằng pixel bản đồ.
-const T = 16;
+import { T, findPath } from './path.mjs';
+
 const SPEED = 62; // pixel mỗi giây
 const KEYS = {
   ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0],
@@ -12,29 +13,11 @@ export function createBoss(walk, start) {
   let path = [];
   const held = new Set();
   const free = (px, py) => walk[Math.floor(py / T)]?.[Math.floor(px / T)] === '1';
-  const center = ([c, r]) => [c * T + 8, r * T + 12];
 
-  // Tìm đường theo ô (BFS) tới ô được bấm.
+  // Tìm đường theo ô (BFS) tới ô được bấm; không tới được thì giữ đường cũ.
   function walkTo(tx, ty) {
-    const from = [Math.floor(x / T), Math.floor(y / T)];
-    const goal = [Math.floor(tx / T), Math.floor(ty / T)];
-    const key = String;
-    const prev = new Map([[key(from), null]]);
-    const queue = [from];
-    for (let i = 0; i < queue.length; i++) {
-      const cell = queue[i];
-      if (key(cell) === key(goal)) {
-        path = [];
-        for (let c = cell; prev.get(key(c)); c = prev.get(key(c))) path.unshift(center(c));
-        return;
-      }
-      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
-        const next = [cell[0] + dx, cell[1] + dy];
-        if (walk[next[1]]?.[next[0]] !== '1' || prev.has(key(next))) continue;
-        prev.set(key(next), cell);
-        queue.push(next);
-      }
-    }
+    const found = findPath(walk, [Math.floor(x / T), Math.floor(y / T)], [Math.floor(tx / T), Math.floor(ty / T)]);
+    if (found) path = found;
   }
 
   function step(seconds) {
