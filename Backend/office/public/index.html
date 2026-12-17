@@ -31,6 +31,7 @@
       <h1>Văn phòng agent</h1>
       <span id="banner"></span>
       <nav class="row">
+        <button type="button" id="meeting" aria-pressed="false">🪑 Họp</button>
         <button type="button" id="open-notes">📝 Bảng trắng</button>
         <button type="button" id="open-report">📊 Phòng báo cáo FinSight</button>
         <button type="button" id="logout">Đăng xuất</button>
@@ -38,7 +39,7 @@
     </header>
     <p id="error" class="error" role="alert"></p>
 
-    <canvas id="office" width="960" height="576" aria-label="Văn phòng pixel"></canvas>
+    <canvas id="office" width="960" height="912" aria-label="Văn phòng pixel"></canvas>
     <p>Boss: bấm vào khung rồi đi bằng phím mũi tên hoặc WASD, hoặc bấm vào sàn. Đứng cạnh một người, nhấn Enter để giao việc.</p>
 
     <form id="setup" class="row" hidden>

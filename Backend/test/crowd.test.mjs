@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { findPath, cellOf, isFree } from '../office/public/path.mjs';
+import { MEETING_SEATS, BOSS_SEAT } from '../office/public/meeting.mjs';
 import { createCrowd, HOMES, SPOTS, STOP_RADIUS } from '../office/public/npc.mjs';
 
 const walk = JSON.parse(fs.readFileSync(new URL('../office/public/pixel/walk.json', import.meta.url), 'utf8'));
@@ -54,4 +55,19 @@ test('có việc thì đi về ghế và ngồi làm, kể cả khi Boss ở g�
   assert.deepEqual(out.db.pos, seats.db.pos);
   assert.equal(out.db.anim, 'work');
   assert.equal(out.fe.anim, 'help');
+});
+
+test('họp: mọi người vào ngồi đúng ghế, tan họp thì rời phòng được', () => {
+  const crowd = createCrowd({ walk, seats, meetingSeats: MEETING_SEATS, rand: seeded(5) });
+  let out;
+  for (let i = 0; i < 100; i++) crowd.update(0.05, {});
+  const states = { db: 'work' };
+  for (let i = 0; i < 600; i++) out = crowd.update(0.05, { states, boss: BOSS_SEAT.pos, meeting: true });
+  for (const [id, seat] of Object.entries(MEETING_SEATS)) {
+    assert.deepEqual(out[id].pos, seat.pos, id);
+    assert.equal(out[id].anim, 'sit');
+  }
+  for (let i = 0; i < 1500; i++) out = crowd.update(0.05, { states });
+  assert.deepEqual(out.db.pos, seats.db.pos);
+  for (const id of ['be', 'fe', 'dp', 'tt']) assert.ok(isFree(walk, ...cellOf(out[id].pos)), id);
 });

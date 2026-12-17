@@ -292,6 +292,15 @@ const scene = officeScene(
 );
 $('#open-notes').onclick = openNotes;
 
+let inMeeting = false;
+$('#meeting').onclick = () => {
+  inMeeting = !inMeeting;
+  scene.meeting(inMeeting);
+  $('#meeting').textContent = inMeeting ? '✅ Kết thúc họp' : '🪑 Họp';
+  $('#meeting').setAttribute('aria-pressed', String(inMeeting));
+  if (inMeeting) $('#office').scrollIntoView({ block: 'end', behavior: 'smooth' });
+};
+
 for (const node of document.querySelectorAll('[data-job]')) {
   node.onclick = async () => {
     try {

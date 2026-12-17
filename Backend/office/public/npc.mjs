@@ -36,11 +36,14 @@ const NEIGHBORS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 /**
  * seats: { id: { pos, dir } } chỗ ngồi; homes: { id: [cột, hàng] } nơi xuất hiện.
  * update(dt, { states, boss }) trả về { id: { pos, dir, anim, bubble, ready, want } }.
- * anim: walk | stand | read | work | help.
+ * anim: walk | stand | read | work | help | sit. meeting = true thì mọi người vào phòng họp.
  */
-export function createCrowd({ walk, seats, homes = HOMES, rand = Math.random, still = false }) {
+export function createCrowd({ walk, seats, meetingSeats = {}, homes = HOMES, rand = Math.random, still = false }) {
   const ids = Object.keys(seats);
   const anchors = Object.fromEntries(ids.map((id) => [id, nearestFree(walk, cellOf(seats[id].pos))]));
+  const meetAnchors = Object.fromEntries(
+    Object.entries(meetingSeats).map(([id, seat]) => [id, nearestFree(walk, cellOf(seat.pos))]),
+  );
   const between = ([a, b]) => a + rand() * (b - a);
   const taken = new Map(); // id chỗ → id nhân vật
 
@@ -78,9 +81,15 @@ export function createCrowd({ walk, seats, homes = HOMES, rand = Math.random, st
     n.path = [...route, seats[n.id].pos];
   }
 
+  function goToMeeting(n) {
+    release(n);
+    const route = findPath(walk, cellOf(n.pos), meetAnchors[n.id]) ?? [];
+    Object.assign(n, { mode: 'meet', frozen: false, path: [...route, meetingSeats[n.id].pos] });
+  }
+
   /** Đi dọc đường đã định; trả về true nếu vừa di chuyển. */
-  function follow(n, dt) {
-    let left = SPEED * dt;
+  function follow(n, dt, speed = SPEED) {
+    let left = speed * dt;
     let moved = false;
     while (left > 0 && n.path.length) {
       const [tx, ty] = n.path[0];
@@ -169,6 +178,14 @@ export function createCrowd({ walk, seats, homes = HOMES, rand = Math.random, st
           n.anim = n.want;
         }
         break;
+      case 'meet': // đi họp nhanh hơn đi dạo
+        if (follow(n, dt, SPEED * 2) || n.path.length) {
+          n.anim = 'walk';
+        } else {
+          n.dir = meetingSeats[n.id].dir;
+          n.anim = 'sit';
+        }
+        break;
       case 'walk':
         n.anim = 'walk';
         follow(n, dt);
@@ -234,9 +251,19 @@ export function createCrowd({ walk, seats, homes = HOMES, rand = Math.random, st
     }
   }
 
-  function update(dt, { states = {}, boss = null } = {}) {
+  function update(dt, { states = {}, boss = null, meeting = false } = {}) {
+    const inMeeting = (n) => meeting && meetingSeats[n.id];
     for (const n of Object.values(npcs)) {
       n.want = states[n.id] ?? 'idle';
+      if (inMeeting(n)) {
+        if (still) Object.assign(n, { mode: 'meet', path: [], pos: meetingSeats[n.id].pos });
+        else if (n.mode !== 'meet') goToMeeting(n);
+        continue;
+      }
+      if (n.mode === 'meet') {
+        // Tan họp: rời ghế ra ô trống cạnh bàn rồi sinh hoạt lại.
+        Object.assign(n, { mode: 'walk', path: [centerOf(meetAnchors[n.id])] });
+      }
       if (assigned(n)) {
         if (still) Object.assign(n, { mode: 'seat', path: [], pos: seats[n.id].pos });
         else if (n.mode !== 'seat') goToSeat(n);
@@ -247,6 +274,10 @@ export function createCrowd({ walk, seats, homes = HOMES, rand = Math.random, st
     }
 
     for (const n of Object.values(npcs)) {
+      if (inMeeting(n)) {
+        tick(n, dt);
+        continue;
+      }
       if (still && !assigned(n)) {
         Object.assign(n, { pos: centerOf(homes[n.id]), mode: 'wait', anim: 'stand', bubble: '', path: [] });
         continue;

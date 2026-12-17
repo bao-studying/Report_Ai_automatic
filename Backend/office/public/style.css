@@ -47,3 +47,4 @@ dialog::backdrop { background: #0009; }
 pre { white-space: pre-wrap; overflow-wrap: anywhere; background: var(--bg); padding: 10px; border-radius: 6px; }
 .who { color: #9aa3bb; margin: 8px 0 0; overflow-wrap: anywhere; }
 dialog label { display: block; margin-bottom: 8px; }
+#office { display: block; max-width: max(320px, calc(92vh * 320 / 304)); margin-inline: auto; }
