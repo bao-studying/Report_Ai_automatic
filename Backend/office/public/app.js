@@ -2,6 +2,7 @@ import { officeScene } from './office.js';
 
 const $ = (selector) => document.querySelector(selector);
 let board;
+let github = ''; // dòng tình trạng GitHub, hiện trong TV tiến độ
 
 // Mọi nội dung từ Notion và AI đều đưa vào bằng textContent, không dùng innerHTML.
 function el(tag, props = {}, ...children) {
@@ -188,7 +189,7 @@ function openNotes() {
   openDialog('Bảng trắng', unread && el('p', { textContent: 'Chưa đọc được ghi chú, thử lại sau.' }), area, save);
 }
 
-function openProfile(role) {
+function editProfile(role) {
   const profile = board.staff[role.id];
   const field = (label, key, props) => {
     const input = el(props.rows ? 'textarea' : 'input', { ...props, value: profile[key] });
@@ -200,37 +201,103 @@ function openProfile(role) {
     field('Ghi chú riêng (chỉ bạn xem)', 'note', { rows: 3, maxLength: 1000 }),
     field('Dặn dò (chèn vào phiếu giao việc)', 'brief', { rows: 3, maxLength: 1000 }),
   ];
-  openDialog(`Hồ sơ ${role.name}`, ...fields.map((f) => f.node), button('Lưu', async () => {
-    await api('/api/office/staff', { roleId: role.id, profile: Object.fromEntries(fields.map((f) => [f.key, f.input.value])) });
-    $('#dialog').close();
-    await refresh();
-  }));
+  openDialog(`Hồ sơ ${role.name}`, ...fields.map((f) => f.node), el('div', { className: 'row' },
+    button('Lưu', async () => {
+      await api('/api/office/staff', { roleId: role.id, profile: Object.fromEntries(fields.map((f) => [f.key, f.input.value])) });
+      await refresh();
+      openFiles(role.id);
+    }),
+    button('← Quay lại', () => openFiles(role.id))));
 }
 
-function roleCard(role) {
+const FILE_TABS = [['dp', 'Điều phối'], ['be', 'Logic'], ['fe', 'Giao diện'], ['db', 'Dữ liệu'], ['tt', 'Thực tập sinh']];
+let internDraft = ''; // giữ nội dung đang gõ khi đóng mở hồ sơ
+
+function roleDetail(role) {
+  const profile = board.staff?.[role.id];
   const task = board.tasks.find((t) => t.id === role.taskId);
-  const card = el('article', { id: `role-${role.id}`, tabIndex: -1 }, el('h3', { textContent: role.name }));
+  const info = profile && el('div', {},
+    el('p', { className: 'who', textContent: profile.account ? `👤 ${profile.name || 'Nhân viên'} · ${profile.account}` : '👤 Chưa gắn tài khoản' }),
+    profile.note && el('p', { textContent: `Ghi chú: ${profile.note}` }),
+    profile.brief && el('p', { textContent: `Dặn dò: ${profile.brief}` }),
+    button('Sửa hồ sơ', () => editProfile(role)));
+  let work;
   if (role.id === 'dp') {
-    card.append(el('div', { className: 'row' },
+    work = el('div', { className: 'row' },
       button('Chia task', () => showPacket({ roleId: 'dp', mode: 'chia' })),
       button('Tích hợp', () => showPacket({ roleId: 'dp', mode: 'tich-hop' })),
-      button('Báo cáo', () => showPacket({ roleId: 'dp', mode: 'bao-cao' }))));
+      button('Báo cáo', () => showPacket({ roleId: 'dp', mode: 'bao-cao' })));
   } else if (task) {
-    card.append(
-      el('p', { textContent: `${task.title} (${task.status})` }),
+    work = el('div', {},
+      el('p', { textContent: `Việc hiện tại: ${task.title} (${task.status})` }),
       el('div', { className: 'row' },
         button('Giao cho Claude', () => showPacket({ roleId: role.id, taskId: task.id })),
         button('Xem', () => openTask(task.id))));
   } else {
-    card.append(el('p', { textContent: 'Chưa có việc sẵn sàng.' }));
+    work = el('p', { textContent: 'Chưa có việc sẵn sàng.' });
   }
-  if (board.staff) {
-    const { name, account } = board.staff[role.id];
-    card.append(
-      el('p', { className: 'who', textContent: account ? `👤 ${name || 'Nhân viên'} · ${account}` : '👤 Chưa gắn tài khoản' }),
-      el('div', { className: 'row' }, button('Hồ sơ', () => openProfile(role))));
-  }
-  return card;
+  return [el('h3', { textContent: role.name }), work, info];
+}
+
+function internDetail() {
+  const input = el('textarea', {
+    rows: 4, value: internDraft, placeholder: 'Dán log lỗi, câu hỏi cần tra cứu, hoặc mô tả việc cần chia task',
+    oninput: () => { internDraft = input.value; },
+  });
+  const job = (label, id) => button(label, async () => {
+    const out = await intern(id, { input: internDraft });
+    if (out.drafts) showDrafts(out.drafts, out.model);
+    else showText(out);
+  }, { disabled: !board.interns });
+  return [
+    el('h3', { textContent: 'THỰC TẬP SINH' }),
+    !board.interns && el('p', { textContent: 'Chưa có thực tập sinh (thiếu GEMINI_API_KEY).' }),
+    el('div', { className: 'row' }, job('Tóm tắt tiến độ', 'tom-tat'), job('Đọc log lỗi', 'doc-loi'),
+      job('Soạn task nháp', 'soan-task'), job('Tra cứu tin', 'tra-cuu')),
+    input,
+  ];
+}
+
+function openFiles(id = 'dp') {
+  if (!board) return;
+  const role = board.roles.find((r) => r.id === id);
+  openDialog('Hồ sơ nhân viên',
+    el('div', { className: 'row files' }, ...FILE_TABS.map(([key, label]) =>
+      button(label, () => openFiles(key), { ariaPressed: String(key === id) }))),
+    ...(role ? roleDetail(role) : internDetail()).filter(Boolean));
+}
+
+function openProgress() {
+  if (!board) return;
+  const setup = board.canSetup && el('form', {
+    id: 'setup', className: 'row',
+    onsubmit: async (event) => {
+      event.preventDefault();
+      try {
+        await api('/api/office/setup-notion', { page: event.target.elements.page.value });
+        await refresh();
+        openProgress();
+      } catch (err) {
+        openDialog('Lỗi', el('p', { textContent: err.message }));
+      }
+    },
+  }, el('input', { name: 'page', placeholder: 'Dán link trang Notion của dự án', required: true }), el('button', { textContent: 'Tạo bảng Tasks' }));
+  openDialog('Tiến độ dự án',
+    ...[setup,
+      ...board.progress.map((p) => el('label', { className: 'progress' },
+        el('span', { textContent: `${p.category}: ${p.done}/${p.total} (${p.percent}%)` }),
+        el('progress', { max: 100, value: p.percent }))),
+      github && el('p', { textContent: github }),
+      el('h3', { textContent: 'Danh sách task' }),
+      el('div', { className: 'board' }, ...board.statuses.map((status) => {
+        const items = board.tasks.filter((t) => t.status === status);
+        return el('div', { className: 'column' }, el('h3', { textContent: `${status} (${items.length})` }),
+          ...items.map((t) => button(t.title, () => openTask(t.id), {
+            className: 'task',
+            title: t.waiting.length ? `Chờ: ${t.waiting.join(', ')}` : t.category,
+          })));
+      })),
+    ].filter(Boolean));
 }
 
 function actorFor(role) {
@@ -248,28 +315,15 @@ function actorFor(role) {
 function render() {
   $('#banner').textContent = [board.demo && 'DỮ LIỆU MẪU (chưa nối Notion)', !board.interns && 'Chưa có thực tập sinh (thiếu GEMINI_API_KEY)']
     .filter(Boolean).join(' · ');
-  $('#setup').hidden = !board.canSetup;
   scene.note(board.note ?? '');
+  scene.progress(board.progress);
   scene.names(Object.fromEntries(Object.entries(board.staff ?? {}).map(([id, p]) => [id, p.name])));
   scene.update(Object.fromEntries(board.roles.map((r) => [r.id, actorFor(r)])));
-  $('#roles').replaceChildren(...board.roles.map(roleCard));
-  $('#progress').replaceChildren(...board.progress.map((p) =>
-    el('label', { className: 'progress' }, el('span', { textContent: `${p.category}: ${p.done}/${p.total} (${p.percent}%)` }),
-      el('progress', { max: 100, value: p.percent }))));
-  $('#board').replaceChildren(...board.statuses.map((status) => {
-    const items = board.tasks.filter((t) => t.status === status);
-    return el('div', { className: 'column' }, el('h3', { textContent: `${status} (${items.length})` }),
-      ...items.map((t) => button(t.title, () => openTask(t.id), {
-        className: 'task',
-        title: t.waiting.length ? `Chờ: ${t.waiting.join(', ')}` : t.category,
-      })));
-  }));
-  for (const b of document.querySelectorAll('[data-job]')) b.disabled = !board.interns;
 }
 
 async function refreshGithub() {
   const data = await api('/api/office/github');
-  $('#github').textContent = !data ? '' : data.error ? `GitHub: ${data.error}` : [
+  github = !data ? '' : data.error ? `GitHub: ${data.error}` : [
     ...data.branches.map((b) => `${b.branch}: ${b.ahead === null ? 'chưa có' : `${b.ahead} commit chờ gộp`}`),
     data.build && `Build main: ${data.build.state}`,
   ].filter(Boolean).join(' · ');
@@ -283,13 +337,19 @@ async function refresh() {
   render();
 }
 
-const scene = officeScene(
-  $('#office'),
-  (id) => $(`#role-${id}`)?.focus(),
-  // Boss nhấn Enter: mở luôn phiếu giao việc (nút đầu tiên trên thẻ của vai).
-  (id) => $(`#role-${id} button`)?.click(),
-  () => board && openNotes(),
-);
+const scene = officeScene($('#office'), {
+  onPick: (id) => openFiles(id),
+  // Boss nhấn Enter cạnh một người: mở luôn phiếu giao việc, chưa có việc thì mở hồ sơ.
+  onAct: (id) => {
+    const taskId = board?.roles.find((r) => r.id === id)?.taskId;
+    if (id !== 'dp' && !taskId) return openFiles(id);
+    showPacket(id === 'dp' ? { roleId: 'dp', mode: 'chia' } : { roleId: id, taskId })
+      .catch((e) => openDialog('Lỗi', el('p', { textContent: e.message })));
+  },
+  onBoard: () => board && openNotes(),
+  onTv: openProgress,
+  onFiles: () => openFiles(),
+});
 $('#open-notes').onclick = openNotes;
 
 let inMeeting = scene.inMeeting;
@@ -304,18 +364,6 @@ $('#meeting').onclick = () => {
   showMeeting();
   if (inMeeting) $('#office').scrollIntoView({ block: 'end', behavior: 'smooth' });
 };
-
-for (const node of document.querySelectorAll('[data-job]')) {
-  node.onclick = async () => {
-    try {
-      const out = await intern(node.dataset.job, { input: $('#intern-input').value });
-      if (out.drafts) showDrafts(out.drafts, out.model);
-      else showText(out);
-    } catch (err) {
-      openDialog('Lỗi', el('p', { textContent: err.message }));
-    }
-  };
-}
 
 // Kiểm tra tài khoản rồi mở văn phòng. Tài khoản thường được đưa sang web báo cáo.
 async function enter() {
@@ -348,16 +396,6 @@ $('#logout').onclick = signOut;
 window.addEventListener('storage', (event) => {
   if ([AUTH_KEY, REMEMBER_KEY].includes(event.key) && !event.newValue && !readAuth()) signOut();
 });
-
-$('#setup').onsubmit = async (event) => {
-  event.preventDefault();
-  try {
-    await api('/api/office/setup-notion', { page: $('#setup-page').value });
-    await refresh();
-  } catch (err) {
-    report(err);
-  }
-};
 
 $('#toggle-password').onclick = (event) => {
   const show = $('#password').type === 'password';

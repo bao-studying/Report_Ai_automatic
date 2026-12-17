@@ -33,6 +33,11 @@ const SEATS = {
 // Bảng trắng trên tường phòng bên phải (toạ độ bản đồ), thay chỗ bức tranh lớn.
 const BOARD = { x: 212, y: 4, w: 56, h: 26 };
 
+// Đồ vật bấm được trên tường phòng họp, và chỗ đứng trước mỗi món.
+const TV = { x: 96, y: 197, w: 64, h: 27, stand: [128, 232] };
+const FILES = { x: 248, y: 197, w: 32, h: 27, stand: [264, 232] };
+const inside = (box, x, y) => x >= box.x && x <= box.x + box.w && y >= box.y && y <= box.y + box.h;
+
 const load = (name) =>
   new Promise((resolve, reject) => {
     const image = new Image();
@@ -41,7 +46,7 @@ const load = (name) =>
     image.src = `pixel/${name}.png`;
   });
 
-export function officeScene(canvas, onPick, onAct = onPick, onBoard = () => {}) {
+export function officeScene(canvas, { onPick, onAct, onBoard, onTv, onFiles }) {
   canvas.width = W * SCALE;
   canvas.height = H * SCALE;
   const g = canvas.getContext('2d');
@@ -49,6 +54,7 @@ export function officeScene(canvas, onPick, onAct = onPick, onBoard = () => {}) 
   let actors = {};
   let internBusy = false;
   let note = '';
+  let progress = []; // % từng hạng mục, hiện trên TV
   let names = {}; // tên đặt trong hồ sơ, hiện trên đầu nhân vật
   const drawn = {}; // vị trí nhân vật ở khung hình cuối, để bấm trúng
   let boss;
@@ -131,6 +137,30 @@ export function officeScene(canvas, onPick, onAct = onPick, onBoard = () => {}) 
     }
   }
 
+  function tv() {
+    fill('#0b0e15', TV.x, TV.y, TV.w, TV.h);
+    fill('#16304a', TV.x + 2, TV.y + 2, TV.w - 4, TV.h - 4);
+    g.font = '600 12px system-ui, sans-serif';
+    g.textAlign = 'center';
+    g.fillStyle = '#eceff7';
+    g.fillText('TIẾN ĐỘ', (TV.x + TV.w / 2) * SCALE, (TV.y + 8) * SCALE);
+    progress.slice(0, 3).forEach((p, i) => {
+      const y = TV.y + 11 + i * 4;
+      fill('#31425c', TV.x + 6, y, TV.w - 12, 2);
+      fill(['#e8b94a', '#6fd08c', '#6fb4ff'][i], TV.x + 6, y, ((TV.w - 12) * p.percent) / 100, 2);
+    });
+  }
+
+  function files() {
+    fill('#2b3242', FILES.x, FILES.y, FILES.w, FILES.h);
+    for (const y of [FILES.y + 2, FILES.y + 14]) {
+      fill('#8b93a7', FILES.x + 2, y, FILES.w - 4, 11);
+      fill('#2b3242', FILES.x + 12, y + 6, 8, 2);
+    }
+    fill('#e8b94a', FILES.x + 6, FILES.y - 3, 12, 5); // bìa hồ sơ ló ra
+    label('Hồ sơ', FILES.x + FILES.w / 2, FILES.y - 1, '#ffd76a');
+  }
+
   // Ghế và bàn, xếp lớp theo chiều dọc như đồ đạc khác.
   function meetingFurniture(images) {
     const benches = ['db', 'be', 'fe', 'tt'].map((id) => {
@@ -165,6 +195,8 @@ export function officeScene(canvas, onPick, onAct = onPick, onBoard = () => {}) 
       g.clearRect(0, 0, canvas.width, canvas.height);
       sprite(images.bg, 0, 0);
       meetingRoom();
+      tv();
+      files();
       whiteboard();
       const states = Object.fromEntries(
         IDS.map((id) => [id, id === 'tt' ? (internBusy ? 'work' : 'idle') : (actors[id]?.state ?? 'idle')]),
@@ -203,9 +235,13 @@ export function officeScene(canvas, onPick, onAct = onPick, onBoard = () => {}) 
           sprite(images.char_boss, bx - 8, by - 30, bossDir === 'left', bossFrame * 16,
             ROW[bossDir === 'left' ? 'right' : bossDir] * 32, 16, 32),
       });
-      near = poses
-        .map(([id, p]) => ({ id, far: Math.hypot(p.pos[0] - bx, p.pos[1] - by) }))
-        .filter((o) => o.id !== 'tt' && o.far < 30)
+      near = [
+        ...poses.filter(([id]) => id !== 'tt').map(([id, p]) => ({ id, pos: p.pos, reach: 30 })),
+        { id: 'tv', pos: TV.stand, reach: 20 },
+        { id: 'files', pos: FILES.stand, reach: 20 },
+      ]
+        .map((o) => ({ ...o, far: Math.hypot(o.pos[0] - bx, o.pos[1] - by) }))
+        .filter((o) => o.far < o.reach)
         .sort((a, b) => a.far - b.far)[0]?.id;
       layers.sort((a, b) => a.z - b.z).forEach((layer) => layer.paint());
       // Nhãn vẽ sau cùng để không bị đồ đạc che.
@@ -221,7 +257,10 @@ export function officeScene(canvas, onPick, onAct = onPick, onBoard = () => {}) 
         if (p.state === 'help') label('! cần bạn', x, y - (task ? 41 : 34), '#ffb4a9');
       }
       label('Boss (bạn)', bx, by - 27, '#ffd76a');
-      if (near) label(`Enter: giao việc ${NAMES[near]}`, bx, by + 9, '#ffd76a');
+      if (near) {
+        const hint = { tv: 'xem tiến độ', files: 'mở hồ sơ' }[near] ?? `giao việc ${NAMES[near]}`;
+        label(`Enter: ${hint}`, bx, by + 9, '#ffd76a');
+      }
       requestAnimationFrame(draw);
     }
     requestAnimationFrame(draw);
@@ -257,11 +296,13 @@ export function officeScene(canvas, onPick, onAct = onPick, onBoard = () => {}) 
     const x = ((event.clientX - rect.left) * W) / rect.width;
     const y = ((event.clientY - rect.top) * H) / rect.height;
     const hit = Object.entries(drawn).find(
-      ([id, [px, py]]) => id !== 'tt' && Math.abs(px - x) < 9 && y > py - 30 && y < py + 2,
+      ([, [px, py]]) => Math.abs(px - x) < 9 && y > py - 30 && y < py + 2,
     );
     const onWhiteboard = x >= BOARD.x && x <= BOARD.x + BOARD.w && y >= BOARD.y && y <= BOARD.y + BOARD.h;
     if (hit) onPick(hit[0]);
     else if (onWhiteboard) onBoard();
+    else if (inside(TV, x, y)) onTv();
+    else if (inside(FILES, x, y)) onFiles();
     else {
       bossToSeat = false; // Boss tự đi chỗ khác thì đứng dậy
       boss?.walkTo(x, y);
@@ -271,7 +312,11 @@ export function officeScene(canvas, onPick, onAct = onPick, onBoard = () => {}) 
   canvas.tabIndex = 0;
   canvas.addEventListener('keydown', (event) => {
     if ((event.code === 'Enter' || event.code === 'KeyE') && near) {
-      if (!event.repeat) onAct(near);
+      if (!event.repeat) {
+        if (near === 'tv') onTv();
+        else if (near === 'files') onFiles();
+        else onAct(near);
+      }
     }
     else if (!boss?.press(event.code)) return;
     else bossToSeat = false;
@@ -301,6 +346,7 @@ export function officeScene(canvas, onPick, onAct = onPick, onBoard = () => {}) 
     },
     busy(value) { internBusy = value; },
     note(value) { note = value; },
+    progress(value) { progress = value; },
     names(value) { names = value; },
   };
 }

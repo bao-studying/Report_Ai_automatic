@@ -23,9 +23,7 @@ h3 { font-size: .95rem; margin: 0 0 8px; }
 #banner { color: var(--accent); }
 .error { color: #ff8f87; }
 canvas { width: 100%; image-rendering: pixelated; background: #14161f; border: 2px solid var(--line); border-radius: 8px; margin-top: 12px; cursor: pointer; }
-.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 8px; margin-top: 8px; }
 article, .column, fieldset { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 10px; }
-article:focus { border-color: var(--accent); }
 .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 8px 0; }
 button, input, select, textarea { font: inherit; color: inherit; background: #2c3346; border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px; }
 input, textarea, select { width: 100%; margin: 4px 0; }
@@ -38,6 +36,7 @@ nav.row { margin: 0 0 0 auto; }
 #report > button { align-self: flex-start; margin: 6px; }
 #report iframe { flex: 1; width: 100%; border: 0; }
 #setup input { flex: 1; width: auto; }
+.files button[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
 .progress { display: grid; grid-template-columns: 210px 1fr; gap: 10px; align-items: center; }
 progress { width: 100%; accent-color: var(--accent); }
 .board { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(160px, 1fr); gap: 8px; overflow-x: auto; }
