@@ -4,7 +4,8 @@ import { createCrowd } from './npc.mjs';
 import { BOSS_SEAT, MEETING_SEATS, TABLE } from './meeting.mjs';
 
 const T = 16;
-const W = 20 * T;
+const OFFICE_W = 20 * T; // văn phòng và phòng họp
+const W = 28 * T; // thêm phòng Boss bên phải
 const H = 19 * T; // 12 hàng văn phòng + 7 hàng phòng họp
 const SCALE = 3;
 const IDS = ['db', 'be', 'fe', 'dp', 'tt'];
@@ -36,6 +37,8 @@ const BOARD = { x: 212, y: 4, w: 56, h: 26 };
 // Đồ vật bấm được trên tường phòng họp, và chỗ đứng trước mỗi món.
 const TV = { x: 96, y: 197, w: 64, h: 27, stand: [128, 232] };
 const FILES = { x: 248, y: 197, w: 32, h: 27, stand: [264, 232] };
+// Máy tính trong phòng Boss: bấm vào máy, hoặc đứng ở `stand` rồi Enter, để mở các khung quản lý.
+const PC = { x: 368, y: 48, w: 16, h: 32, stand: [376, 92] };
 const inside = (box, x, y) => x >= box.x && x <= box.x + box.w && y >= box.y && y <= box.y + box.h;
 
 const load = (name) =>
@@ -46,7 +49,7 @@ const load = (name) =>
     image.src = `pixel/${name}.png`;
   });
 
-export function officeScene(canvas, { onPick, onAct, onBoard, onTv, onFiles }) {
+export function officeScene(canvas, { onPick, onAct, onBoard, onTv, onFiles, onPc, onNear }) {
   canvas.width = W * SCALE;
   canvas.height = H * SCALE;
   const g = canvas.getContext('2d');
@@ -64,7 +67,10 @@ export function officeScene(canvas, { onPick, onAct, onBoard, onTv, onFiles }) {
   let meeting = saved.meeting === true;
   let bossToSeat = saved.bossToSeat === true; // Boss đang đi tới hoặc đang ngồi đầu bàn
   const bossAnchor = [BOSS_SEAT.pos[0] - 8, BOSS_SEAT.pos[1]]; // ô trống cạnh ghế
-  let near; // vai đứng gần Boss nhất
+  let near; // vai hoặc đồ vật đứng gần Boss nhất
+  let nearShown; // gợi ý đã báo cho trang
+  let pcOpen = false; // máy tính của Boss đang mở
+  let openAtPc = false; // bấm vào máy: tới nơi sẽ tự mở
 
   function sprite(image, x, y, flip = false, sx = 0, sy = 0, w = image.width, h = image.height) {
     g.save();
@@ -115,12 +121,29 @@ export function officeScene(canvas, { onPick, onAct, onBoard, onTv, onFiles }) {
     g.fillRect(x * SCALE, y * SCALE, w * SCALE, h * SCALE);
   };
 
+  // Phòng Boss vẽ bằng mã: tường, thảm và cửa thông sang phòng bên cạnh ở hàng 7-9.
+  function bossRoom() {
+    fill('#161e2b', OFFICE_W, 0, W - OFFICE_W, H);
+    fill('#283750', 320, 8, 112, 24);
+    fill('#000', 320, 31, 112, 1);
+    fill('#2f5d54', 320, 32, 112, H - 32);
+    for (let y = 32; y < H; y += 16) fill('#2a5249', 320, y, 112, 1);
+    for (let x = 320; x < 432; x += 16) fill('#2a5249', x, 32, 1, H - 32);
+    fill('#3f6990', 304, 112, 16, 48); // cửa: sàn phòng bên cạnh kéo sang
+    fill('#283750', 304, 88, 16, 24); // đầu tường trên cửa
+    fill('#000', 304, 111, 16, 1);
+    g.font = '600 12px system-ui, sans-serif';
+    g.textAlign = 'left';
+    g.fillStyle = '#c9d4ff';
+    g.fillText('PHÒNG BOSS', 324 * SCALE, 128 * SCALE);
+  }
+
   // Phòng họp vẽ bằng mã: tường, sàn và lối vào ở cột 12-13.
   function meetingRoom() {
-    fill('#161e2b', 0, 192, W, H - 192);
-    fill('#283750', 16, 196, W - 32, 28);
-    fill('#4a5a7a', 16, 224, W - 32, H - 228);
-    for (let x = 16; x < W - 16; x += 16) fill('#44536f', x, 224, 1, H - 228);
+    fill('#161e2b', 0, 192, OFFICE_W, H - 192);
+    fill('#283750', 16, 196, OFFICE_W - 32, 28);
+    fill('#4a5a7a', 16, 224, OFFICE_W - 32, H - 228);
+    for (let x = 16; x < OFFICE_W - 16; x += 16) fill('#44536f', x, 224, 1, H - 228);
     fill('#4a5a7a', 192, 192, 32, 32); // lối vào
     g.font = '600 18px system-ui, sans-serif';
     g.textAlign = 'left';
@@ -194,6 +217,7 @@ export function officeScene(canvas, { onPick, onAct, onBoard, onTv, onFiles }) {
       g.imageSmoothingEnabled = false;
       g.clearRect(0, 0, canvas.width, canvas.height);
       sprite(images.bg, 0, 0);
+      bossRoom();
       meetingRoom();
       tv();
       files();
@@ -211,7 +235,8 @@ export function officeScene(canvas, { onPick, onAct, onBoard, onTv, onFiles }) {
         const lit = poses.some(
           ([id, p]) => p.state === 'work' && SEATS[id].pc?.[0] === item.x && SEATS[id].pc[1] === item.y,
         );
-        if (lit) image = images[`PC_FRONT_ON_${still ? 1 : 1 + (Math.floor(time / 250) % 3)}`];
+        const bossPc = item.x === PC.x && item.y === PC.y && (pcOpen || near === 'pc');
+        if (lit || bossPc) image = images[`PC_FRONT_ON_${still ? 1 : 1 + (Math.floor(time / 250) % 3)}`];
         return { z: item.z, paint: () => sprite(image, item.x, item.y, item.flip) };
       });
       layers.push(...meetingFurniture(images));
@@ -239,10 +264,17 @@ export function officeScene(canvas, { onPick, onAct, onBoard, onTv, onFiles }) {
         ...poses.filter(([id]) => id !== 'tt').map(([id, p]) => ({ id, pos: p.pos, reach: 30 })),
         { id: 'tv', pos: TV.stand, reach: 20 },
         { id: 'files', pos: FILES.stand, reach: 20 },
+        { id: 'pc', pos: PC.stand, reach: 20 },
       ]
         .map((o) => ({ ...o, far: Math.hypot(o.pos[0] - bx, o.pos[1] - by) }))
         .filter((o) => o.far < o.reach)
         .sort((a, b) => a.far - b.far)[0]?.id;
+      if (openAtPc && near === 'pc') {
+        openAtPc = false;
+        onPc();
+      }
+      const hint = near && ({ tv: 'xem tiến độ', files: 'mở hồ sơ', pc: 'mở máy tính' }[near] ?? `giao việc ${NAMES[near]}`);
+      if (hint !== nearShown) onNear?.((nearShown = hint) ?? null);
       layers.sort((a, b) => a.z - b.z).forEach((layer) => layer.paint());
       // Nhãn vẽ sau cùng để không bị đồ đạc che.
       for (const [id, p] of poses) {
@@ -257,10 +289,7 @@ export function officeScene(canvas, { onPick, onAct, onBoard, onTv, onFiles }) {
         if (p.state === 'help') label('! cần bạn', x, y - (task ? 41 : 34), '#ffb4a9');
       }
       label('Boss (bạn)', bx, by - 27, '#ffd76a');
-      if (near) {
-        const hint = { tv: 'xem tiến độ', files: 'mở hồ sơ' }[near] ?? `giao việc ${NAMES[near]}`;
-        label(`Enter: ${hint}`, bx, by + 9, '#ffd76a');
-      }
+      if (hint) label(`Enter: ${hint}`, bx, by + 9, '#ffd76a');
       requestAnimationFrame(draw);
     }
     requestAnimationFrame(draw);
@@ -303,23 +332,38 @@ export function officeScene(canvas, { onPick, onAct, onBoard, onTv, onFiles }) {
     else if (onWhiteboard) onBoard();
     else if (inside(TV, x, y)) onTv();
     else if (inside(FILES, x, y)) onFiles();
-    else {
+    else if (inside(PC, x, y)) {
+      bossToSeat = false;
+      if (near === 'pc') onPc();
+      else {
+        openAtPc = true;
+        boss?.walkTo(...PC.stand);
+      }
+    } else {
+      openAtPc = false;
       bossToSeat = false; // Boss tự đi chỗ khác thì đứng dậy
       boss?.walkTo(x, y);
     }
   });
   // Phím chỉ có tác dụng khi khung văn phòng đang được chọn, để không cản việc gõ chữ.
   canvas.tabIndex = 0;
+  // Làm việc với thứ đang đứng cạnh (Enter, hoặc nút trên màn hình cảm ứng).
+  function act() {
+    if (!near) return;
+    if (near === 'tv') onTv();
+    else if (near === 'files') onFiles();
+    else if (near === 'pc') onPc();
+    else onAct(near);
+  }
   canvas.addEventListener('keydown', (event) => {
     if ((event.code === 'Enter' || event.code === 'KeyE') && near) {
-      if (!event.repeat) {
-        if (near === 'tv') onTv();
-        else if (near === 'files') onFiles();
-        else onAct(near);
-      }
+      if (!event.repeat) act();
     }
     else if (!boss?.press(event.code)) return;
-    else bossToSeat = false;
+    else {
+      bossToSeat = false;
+      openAtPc = false;
+    }
     event.preventDefault();
   });
   canvas.addEventListener('keyup', (event) => boss?.release(event.code));
@@ -344,6 +388,8 @@ export function officeScene(canvas, { onPick, onAct, onBoard, onTv, onFiles }) {
       bossToSeat = value;
       if (value) boss?.walkTo(...bossAnchor);
     },
+    act,
+    computer(value) { pcOpen = value; },
     busy(value) { internBusy = value; },
     note(value) { note = value; },
     progress(value) { progress = value; },

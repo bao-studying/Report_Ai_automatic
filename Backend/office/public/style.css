@@ -1,7 +1,7 @@
 :root { color-scheme: dark; --bg: #171a22; --card: #222735; --line: #3a4156; --text: #eceff7; --accent: #e8b94a; }
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.5 system-ui, sans-serif; }
-main, #login { max-width: 1000px; margin: 0 auto; padding: 16px; }
+#login { max-width: 1000px; margin: 0 auto; padding: 16px; }
 #login { max-width: 380px; margin: 8vh auto; display: grid; gap: 14px; padding: 28px 24px; background: var(--card); border: 1px solid var(--line); border-radius: 16px; box-shadow: 0 20px 50px #0006; }
 @media (max-width: 420px) { #login { margin: 16px; } }
 .brand { text-align: center; }
@@ -16,13 +16,11 @@ main, #login { max-width: 1000px; margin: 0 auto; padding: 16px; }
 .primary { min-height: 44px; background: var(--accent); border-color: var(--accent); color: #1a1a1a; font-weight: 600; }
 #login a { text-align: center; }
 [hidden] { display: none !important; }
-header { display: flex; gap: 12px; align-items: baseline; flex-wrap: wrap; }
 h1 { font-size: 1.4rem; margin: 0; }
 h2 { font-size: 1.1rem; margin: 24px 0 8px; }
 h3 { font-size: .95rem; margin: 0 0 8px; }
 #banner { color: var(--accent); }
 .error { color: #ff8f87; }
-canvas { width: 100%; image-rendering: pixelated; background: #14161f; border: 2px solid var(--line); border-radius: 8px; margin-top: 12px; cursor: pointer; }
 article, .column, fieldset { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 10px; }
 .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 8px 0; }
 button, input, select, textarea { font: inherit; color: inherit; background: #2c3346; border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px; }
@@ -31,8 +29,7 @@ button { cursor: pointer; }
 button:hover:not(:disabled) { border-color: var(--accent); }
 button:disabled { opacity: .5; cursor: default; }
 a { color: var(--accent); }
-nav.row { margin: 0 0 0 auto; }
-#report { position: fixed; inset: 0; z-index: 10; background: var(--bg); display: flex; flex-direction: column; }
+#report { position: absolute; inset: 0; background: var(--bg); display: flex; flex-direction: column; }
 #report > button { align-self: flex-start; margin: 6px; }
 #report iframe { flex: 1; width: 100%; border: 0; }
 #setup input { flex: 1; width: auto; }
@@ -79,4 +76,31 @@ dialog::backdrop { background: #0009; }
 pre { white-space: pre-wrap; overflow-wrap: anywhere; background: var(--bg); padding: 10px; border-radius: 6px; }
 .who { color: #9aa3bb; margin: 8px 0 0; overflow-wrap: anywhere; }
 dialog label { display: block; margin-bottom: 8px; }
-#office { display: block; max-width: max(320px, calc(92vh * 320 / 304)); margin-inline: auto; }
+
+/* Màn hình cố định: không cuộn, canvas vừa khít khung nhìn cả dọc lẫn ngang. */
+html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
+#app { position: fixed; inset: 0; display: grid; place-items: center; background: #0e1017; container-type: size; }
+#office { display: block; width: min(100cqw, 100cqh * 28 / 19); height: auto; image-rendering: pixelated; touch-action: manipulation; cursor: pointer; outline: none; background: #14161f; }
+#banner { position: absolute; top: 6px; left: 8px; font-size: .8rem; background: #14161fcc; padding: 2px 8px; border-radius: 99px; pointer-events: none; }
+#banner:empty { display: none; }
+#error { position: absolute; top: 28px; left: 8px; margin: 0; font-size: .85rem; }
+#error:empty { display: none; }
+#rotate { display: none; position: absolute; bottom: 12px; left: 50%; transform: translateX(-50%); margin: 0; padding: 4px 12px; background: #14161fdd; border: 1px solid var(--line); border-radius: 99px; font-size: .85rem; white-space: nowrap; pointer-events: none; }
+@media (orientation: portrait) { #rotate { display: block; } }
+#act { position: absolute; right: max(12px, env(safe-area-inset-right)); bottom: max(12px, env(safe-area-inset-bottom)); min-height: 52px; padding: 8px 18px; font-weight: 600; font-size: 1rem; background: var(--accent); border-color: var(--accent); color: #1a1a1a; border-radius: 26px; box-shadow: 0 6px 18px #0008; }
+@media (orientation: portrait) { #act { bottom: 56px; } }
+#computer { position: fixed; inset: 0; z-index: 5; background: #0009; display: grid; place-items: center; padding: max(8px, env(safe-area-inset-top)) 8px 8px; }
+#computer .screen { position: relative; width: min(900px, 100%); height: min(640px, 100%); background: #10151f; border: 3px solid #5a6784; border-radius: 12px; box-shadow: 0 0 0 6px #2b3242, 0 20px 60px #000a; display: flex; flex-direction: column; overflow: hidden; }
+#computer .bar { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 6px 10px; background: #1d2536; border-bottom: 1px solid var(--line); }
+#desktop { flex: 1; overflow: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 12px; padding: 16px; align-content: start; }
+#desktop button { display: grid; justify-items: center; gap: 4px; padding: 14px 8px; min-height: 96px; background: #1d2536; }
+#desktop button span { font-size: 2rem; line-height: 1; }
+#close-report { align-self: flex-start; margin: 6px; }
+@media (max-height: 520px) {
+  #computer { padding: 4px; }
+  #desktop { padding: 8px; gap: 8px; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); }
+  #desktop button { min-height: 72px; padding: 8px 4px; }
+  dialog { max-height: calc(100dvh - 16px); overflow: auto; }
+}
+#login { max-height: calc(100dvh - 16px); overflow: auto; }
+@media (max-height: 560px) { #login { margin: 8px auto; padding: 14px; gap: 8px; } .brand img { display: none; } }

@@ -417,21 +417,60 @@ const scene = officeScene($('#office'), {
   onBoard: () => board && openNotes(),
   onTv: openProgress,
   onFiles: () => openFiles(),
+  onPc: openComputer,
+  // Gợi ý việc đang đứng cạnh, hiện thành nút bấm cho màn hình cảm ứng.
+  onNear: (hint) => {
+    $('#act').hidden = !hint;
+    $('#act').textContent = hint ? `⏎ ${hint[0].toUpperCase()}${hint.slice(1)}` : '';
+  },
 });
-$('#open-notes').onclick = openNotes;
+$('#act').onclick = () => scene.act();
+
+// Máy tính của Boss: mọi khung quản lý nằm ở đây, mở khi Boss đứng cạnh máy trong phòng Boss.
+function openComputer() {
+  if (!board) return;
+  document.activeElement?.blur();
+  drawDesktop();
+  $('#computer').hidden = false;
+  scene.computer(true);
+  $('#close-computer').focus();
+}
+function closeComputer() {
+  closeReport();
+  $('#computer').hidden = true;
+  scene.computer(false);
+  $('#office').focus({ preventScroll: true });
+}
+$('#close-computer').onclick = closeComputer;
+document.addEventListener('keydown', (event) => {
+  if (event.key === 'Escape' && !$('#computer').hidden && !$('#dialog').open) {
+    if ($('#report').hidden) closeComputer();
+    else closeReport();
+  }
+});
+$('#computer').addEventListener('click', (event) => {
+  if (event.target === $('#computer')) closeComputer();
+});
 
 let inMeeting = scene.inMeeting;
-function showMeeting() {
-  $('#meeting').textContent = inMeeting ? '✅ Kết thúc họp' : '🪑 Họp';
-  $('#meeting').setAttribute('aria-pressed', String(inMeeting));
+function drawDesktop() {
+  const icon = (emoji, label, onclick) => {
+    const node = button('', onclick);
+    node.append(el('span', { textContent: emoji, ariaHidden: 'true' }), el('small', { textContent: label }));
+    return node;
+  };
+  $('#desktop').replaceChildren(
+    icon('📊', 'Báo cáo FinSight', openReport),
+    icon('📈', 'Tiến độ dự án', () => openProgress()),
+    icon('🗂️', 'Hồ sơ nhân viên', () => openFiles()),
+    icon('📝', 'Bảng ghi chú', () => openNotes()),
+    icon(inMeeting ? '✅' : '🪑', inMeeting ? 'Kết thúc họp' : 'Gọi họp', () => {
+      inMeeting = !inMeeting;
+      scene.meeting(inMeeting);
+      closeComputer();
+    }),
+    icon('🚪', 'Đăng xuất', signOut));
 }
-showMeeting();
-$('#meeting').onclick = () => {
-  inMeeting = !inMeeting;
-  scene.meeting(inMeeting);
-  showMeeting();
-  if (inMeeting) $('#office').scrollIntoView({ block: 'end', behavior: 'smooth' });
-};
 
 // Kiểm tra tài khoản rồi mở văn phòng. Tài khoản thường được đưa sang web báo cáo.
 async function enter() {
@@ -445,21 +484,22 @@ function closeReport() {
   $('#report').hidden = true;
 }
 
-$('#open-report').onclick = () => {
+function openReport() {
   if (!$('#report iframe')) {
     $('#report').append(el('iframe', { src: '/report/', title: 'Web báo cáo FinSight' }));
   }
   $('#report').hidden = false;
-};
+}
 $('#close-report').onclick = closeReport;
 
 function signOut() {
   saveAuth(null);
   closeReport();
   $('#report iframe')?.remove();
+  $('#computer').hidden = true;
+  scene.computer(false);
   showLogin();
 }
-$('#logout').onclick = signOut;
 // Đăng xuất bên web báo cáo (trong khung) hoặc ở tab khác thì văn phòng cũng đăng xuất.
 window.addEventListener('storage', (event) => {
   if ([AUTH_KEY, REMEMBER_KEY].includes(event.key) && !event.newValue && !readAuth()) signOut();

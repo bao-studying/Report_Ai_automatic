@@ -111,3 +111,11 @@ test('tải lại trang: Boss đứng đúng chỗ và đi tiếp đường đan
   for (let i = 0; i < 200; i++) { before.step(0.05); after.step(0.05); }
   assert.deepEqual(after.pos, before.pos);
 });
+
+test('phòng Boss: có lối vào, chỗ đứng trước máy tính đi được và máy tính chắn đường', () => {
+  const stand = [Math.floor(376 / 16), Math.floor(92 / 16)];
+  assert.ok(isFree(walk, ...stand));
+  assert.ok(findPath(walk, HOMES.fe, stand), 'từ văn phòng tới máy tính của Boss');
+  assert.ok(!isFree(walk, 23, 3) && !isFree(walk, 23, 4), 'bàn Boss không đi xuyên được');
+  assert.equal(walk[0].length, 28);
+});
