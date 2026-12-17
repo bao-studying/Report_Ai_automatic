@@ -1,6 +1,7 @@
 // API văn phòng agent, gắn tại /api/office. server.js đã bắt đăng nhập và quyền admin.
 const express = require("express");
 
+const OfficeNote = require("../models/OfficeNote");
 const config = require("../utils/config");
 const { fetchNewsWithFallback } = require("../search-service");
 const { sendTelegramText, isTelegramConfigured } = require("../utils/telegram");
@@ -11,6 +12,12 @@ const { notionStore, createTasksDatabase } = require("./notion");
 const { coordinatorPacket, rolePacket, COORDINATOR_MODES } = require("./packet");
 const { CATEGORIES, ROLES, STATUSES, nextTask, progress, unmetDeps } = require("./rules");
 
+const NOTE_MAX = 2000;
+const noteStore = {
+  read: async () => (await OfficeNote.findById("whiteboard").lean())?.text ?? "",
+  write: (text) => OfficeNote.findByIdAndUpdate("whiteboard", { text }, { upsert: true }),
+};
+
 const fail = (status, message) => Object.assign(new Error(message), { status });
 
 function officeRouter(deps = {}) {
@@ -18,6 +25,7 @@ function officeRouter(deps = {}) {
   const mock = mockStore();
   const search = deps.search ?? fetchNewsWithFallback;
   const notify = deps.notify ?? sendTelegramText;
+  const notes = deps.notes ?? noteStore;
 
   // Đọc process.env ở mỗi lần gọi vì admin có thể đổi key trên web lúc đang chạy.
   const repo = () => process.env.GITHUB_REPO || "bao-studying/GAME_Detective";
@@ -62,7 +70,10 @@ function officeRouter(deps = {}) {
 
   router.get("/board", handle(async () => {
     const list = await tasks();
+    // Lỗi đọc ghi chú không được làm hỏng cả văn phòng; null nghĩa là chưa đọc được.
+    const note = await notes.read().catch((err) => (console.error("❌ office note:", err.message), null));
     return {
+      note,
       demo: store().demo,
       interns: staff().ready,
       telegram: isTelegramConfigured(),
@@ -112,6 +123,12 @@ function officeRouter(deps = {}) {
         .join("\n")}`;
     }
     return staff().run(job, context);
+  }));
+
+  router.post("/notes", handle(async ({ text }) => {
+    if (typeof text !== "string" || text.length > NOTE_MAX) throw fail(400, `Ghi chú tối đa ${NOTE_MAX} ký tự`);
+    await notes.write(text);
+    return { ok: true };
   }));
 
   router.post("/notify", handle(async ({ text }) => {

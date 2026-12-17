@@ -7,7 +7,7 @@ const officeRouter = require("../office/router");
 async function serve(t, deps) {
   const app = express();
   app.use(express.json());
-  app.use("/api/office", officeRouter(deps));
+  app.use("/api/office", officeRouter({ notes: { read: async () => "" }, ...deps }));
   const server = app.listen(0, "127.0.0.1");
   await new Promise((r) => server.once("listening", r));
   t.after(() => server.close());
@@ -48,4 +48,13 @@ test("tạo bảng Tasks cần token và link hợp lệ", async (t) => {
   process.env.NOTION_TOKEN = "gia";
   t.after(() => delete process.env.NOTION_TOKEN);
   assert.equal((await call("/setup-notion", { page: "không phải link" })).status, 400);
+});
+
+test("bảng trắng: lưu, đọc lại và chặn quá dài", async (t) => {
+  delete process.env.NOTION_TOKEN;
+  let saved = "";
+  const call = await serve(t, { notes: { read: async () => saved, write: async (v) => (saved = v) } });
+  assert.equal((await call("/notes", { text: "Nhớ nối Notion" })).status, 200);
+  assert.equal((await call("/board")).data.note, "Nhớ nối Notion");
+  assert.equal((await call("/notes", { text: "x".repeat(2001) })).status, 400);
 });

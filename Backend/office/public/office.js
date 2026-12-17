@@ -20,6 +20,9 @@ const SEATS = {
   tt: { pos: at(7, 18), dir: 'left' },
 };
 
+// Bảng trắng trên tường phòng bên phải (toạ độ bản đồ), thay chỗ bức tranh lớn.
+const BOARD = { x: 212, y: 4, w: 56, h: 26 };
+
 const load = (name) =>
   new Promise((resolve, reject) => {
     const image = new Image();
@@ -28,13 +31,14 @@ const load = (name) =>
     image.src = `pixel/${name}.png`;
   });
 
-export function officeScene(canvas, onPick, onAct = onPick) {
+export function officeScene(canvas, onPick, onAct = onPick, onBoard = () => {}) {
   canvas.width = W * SCALE;
   canvas.height = H * SCALE;
   const g = canvas.getContext('2d');
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   let actors = {};
   let internBusy = false;
+  let note = '';
   const drawn = {}; // vị trí nhân vật ở khung hình cuối, để bấm trúng
   let boss;
   let near; // vai đứng gần Boss nhất
@@ -58,6 +62,31 @@ export function officeScene(canvas, onPick, onAct = onPick) {
     g.fillText(value, cx, y * SCALE);
   }
 
+  // Hiện tối đa 3 dòng đầu của ghi chú; bấm vào bảng để đọc hết và sửa.
+  function whiteboard() {
+    const [x, y, w, h] = [BOARD.x, BOARD.y, BOARD.w, BOARD.h].map((v) => v * SCALE);
+    g.fillStyle = '#8b93a7';
+    g.fillRect(x, y, w, h);
+    g.fillStyle = '#f7f8f4';
+    g.fillRect(x + 4, y + 4, w - 8, h - 10);
+    ['#c0392b', '#2471a3', '#1e8449'].forEach((color, i) => {
+      g.fillStyle = color;
+      g.fillRect(x + 12 + i * 18, y + h - 5, 12, 3);
+    });
+    g.font = '600 12px system-ui, sans-serif';
+    g.textAlign = 'left';
+    g.fillStyle = note ? '#22304a' : '#8b93a7';
+    const lines = note.split('\n').filter((l) => l.trim());
+    const fit = (line) => {
+      if (g.measureText(line).width <= w - 16) return line;
+      let cut = line;
+      while (cut && g.measureText(`${cut}…`).width > w - 16) cut = cut.slice(0, -1);
+      return `${cut}…`;
+    };
+    (lines.length ? lines.slice(0, 3) : ['Bảng ghi chú']).forEach((line, i) =>
+      g.fillText(fit(line), x + 8, y + 18 + i * 17));
+  }
+
   // Khung hình theo hành động: đi bộ, đứng, ngồi gõ phím, hoặc ngồi chờ giúp.
   function frameOf(anim, time) {
     if (still) return anim === 'work' ? 3 : 1;
@@ -75,6 +104,7 @@ export function officeScene(canvas, onPick, onAct = onPick) {
       g.imageSmoothingEnabled = false;
       g.clearRect(0, 0, canvas.width, canvas.height);
       sprite(images.bg, 0, 0);
+      whiteboard();
       const states = Object.fromEntries(
         IDS.map((id) => [id, id === 'tt' ? (internBusy ? 'work' : 'idle') : (actors[id]?.state ?? 'idle')]),
       );
@@ -144,7 +174,7 @@ export function officeScene(canvas, onPick, onAct = onPick) {
       ]);
       const images = Object.fromEntries(await Promise.all([...names].map(async (n) => [n, await load(n)])));
       boss = createBoss(walk, at(5, 15).map((v, i) => (i ? v - 2 : v)));
-      start(images, scene, createCrowd({ walk, seats: SEATS, still }));
+      start(images, scene.filter((item) => item.img !== 'LARGE_PAINTING'), createCrowd({ walk, seats: SEATS, still }));
     })
     .catch((error) => {
       g.fillStyle = '#ffb4a9';
@@ -161,7 +191,9 @@ export function officeScene(canvas, onPick, onAct = onPick) {
     const hit = Object.entries(drawn).find(
       ([id, [px, py]]) => id !== 'tt' && Math.abs(px - x) < 9 && y > py - 30 && y < py + 2,
     );
+    const onWhiteboard = x >= BOARD.x && x <= BOARD.x + BOARD.w && y >= BOARD.y && y <= BOARD.y + BOARD.h;
     if (hit) onPick(hit[0]);
+    else if (onWhiteboard) onBoard();
     else boss?.walkTo(x, y);
   });
   // Phím chỉ có tác dụng khi khung văn phòng đang được chọn, để không cản việc gõ chữ.
@@ -179,5 +211,6 @@ export function officeScene(canvas, onPick, onAct = onPick) {
   return {
     update(next) { actors = next; },
     busy(value) { internBusy = value; },
+    note(value) { note = value; },
   };
 }

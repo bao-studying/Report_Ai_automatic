@@ -164,6 +164,17 @@ async function openTask(id) {
     }));
 }
 
+function openNotes() {
+  const unread = board.note === null;
+  const area = el('textarea', { value: board.note ?? '', rows: 10, maxLength: 2000, disabled: unread, placeholder: 'Ghi việc cần nhớ, mỗi ý một dòng' });
+  const save = button('Lưu', async () => {
+    await api('/api/office/notes', { text: area.value });
+    $('#dialog').close();
+    await refresh();
+  }, { disabled: unread });
+  openDialog('Bảng trắng', unread && el('p', { textContent: 'Chưa đọc được ghi chú, thử lại sau.' }), area, save);
+}
+
 function roleCard(role) {
   const task = board.tasks.find((t) => t.id === role.taskId);
   const card = el('article', { id: `role-${role.id}`, tabIndex: -1 }, el('h3', { textContent: role.name }));
@@ -200,6 +211,7 @@ function render() {
   $('#banner').textContent = [board.demo && 'DỮ LIỆU MẪU (chưa nối Notion)', !board.interns && 'Chưa có thực tập sinh (thiếu GEMINI_API_KEY)']
     .filter(Boolean).join(' · ');
   $('#setup').hidden = !board.canSetup;
+  scene.note(board.note ?? '');
   scene.update(Object.fromEntries(board.roles.map((r) => [r.id, actorFor(r)])));
   $('#roles').replaceChildren(...board.roles.map(roleCard));
   $('#progress').replaceChildren(...board.progress.map((p) =>
@@ -237,7 +249,9 @@ const scene = officeScene(
   (id) => $(`#role-${id}`)?.focus(),
   // Boss nhấn Enter: mở luôn phiếu giao việc (nút đầu tiên trên thẻ của vai).
   (id) => $(`#role-${id} button`)?.click(),
+  () => board && openNotes(),
 );
+$('#open-notes').onclick = openNotes;
 
 for (const node of document.querySelectorAll('[data-job]')) {
   node.onclick = async () => {
