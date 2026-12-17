@@ -8,7 +8,7 @@ const { sendTelegramText, isTelegramConfigured } = require("../utils/telegram");
 const { githubStatus } = require("./github");
 const { interns, JOBS } = require("./interns");
 const { mockStore } = require("./mock");
-const { notionStore, createTasksDatabase } = require("./notion");
+const { notionStore, connectTasks } = require("./notion");
 const { cleanProfile, parseStaff } = require("./staff");
 const { coordinatorPacket, rolePacket, COORDINATOR_MODES } = require("./packet");
 const { CATEGORIES, ROLES, STATUSES, nextTask, progress, unmetDeps } = require("./rules");
@@ -72,7 +72,13 @@ function officeRouter(deps = {}) {
   };
 
   router.get("/board", handle(async () => {
-    const list = await tasks();
+    // Notion lỗi vẫn phải mở được văn phòng, để còn nối lại ngay trong TV tiến độ.
+    let notionError = null;
+    const list = await tasks().catch((err) => {
+      console.error("❌ office tasks:", err.message);
+      notionError = err.message;
+      return [];
+    });
     // Lỗi đọc ghi chú không được làm hỏng cả văn phòng; null nghĩa là chưa đọc được.
     const note = await notes.read().catch((err) => (console.error("❌ office note:", err.message), null));
     return {
@@ -81,7 +87,12 @@ function officeRouter(deps = {}) {
       demo: store().demo,
       interns: staff().ready,
       telegram: isTelegramConfigured(),
-      canSetup: Boolean(process.env.NOTION_TOKEN) && !process.env.NOTION_DATA_SOURCE_ID,
+      notion: {
+        connected: !store().demo,
+        hasToken: Boolean(process.env.NOTION_TOKEN),
+        canSaveToken: (deps.canEncrypt ?? config.canEncrypt)(),
+        error: notionError,
+      },
       statuses: STATUSES,
       categories: CATEGORIES,
       tasks: list.map((t) => ({ ...t, content: undefined, waiting: unmetDeps(t, list).map((d) => d.title) })),
@@ -167,15 +178,20 @@ function officeRouter(deps = {}) {
     return { ok: true };
   }));
 
-  // Tạo bảng Tasks một lần, rồi lưu ID như các cấu hình khác của trang admin.
-  router.post("/setup-notion", handle(async ({ page }) => {
-    const token = process.env.NOTION_TOKEN;
-    if (!token) throw fail(400, "Chưa có NOTION_TOKEN");
-    if (process.env.NOTION_DATA_SOURCE_ID) throw fail(409, "Đã có bảng Tasks");
+  // Nối bảng Tasks của dự án, rồi lưu như các cấu hình khác của trang admin.
+  router.post("/setup-notion", handle(async ({ page, token: typed, replace }) => {
+    const fresh = String(typed ?? "").trim();
+    const token = fresh || process.env.NOTION_TOKEN;
+    if (!token) throw fail(400, "Chưa có Notion token");
+    if (fresh && !(deps.canEncrypt ?? config.canEncrypt)()) throw fail(503, "Thêm biến CONFIG_SECRET trên Render để lưu token.");
+    if (process.env.NOTION_DATA_SOURCE_ID && !replace) throw fail(409, "Đã có bảng Tasks, hãy xác nhận đổi bảng");
     const pageId = String(page ?? "").split("?")[0].replace(/-/g, "").match(/[0-9a-f]{32}$/i)?.[0];
     if (!pageId) throw fail(400, "Dán link hoặc ID trang Notion");
-    const id = await createTasksDatabase(token, pageId);
-    await (deps.saveConfig ?? config.saveConfig)("NOTION_DATA_SOURCE_ID", id);
+    const id = await (deps.connect ?? connectTasks)(token, pageId);
+    const save = deps.saveConfig ?? config.saveConfig;
+    if (fresh) await save("NOTION_TOKEN", fresh);
+    await save("NOTION_DATA_SOURCE_ID", id);
+    cache.tasks = null;
     return { id };
   }));
 

@@ -72,3 +72,75 @@ test("hồ sơ nhân viên: lưu, lọc trường lạ, dặn dò vào phiếu",
   assert.match(text, /Viết gọn/);
   assert.doesNotMatch(text, /riêng tư|an@x\.vn/);
 });
+
+const { connectTasks } = require("../office/notion");
+
+const PROPS = { "Tên": { type: "title" }, "Hạng mục": { type: "select" }, "Trạng thái": { type: "select" } };
+function fakeNotion(routes) {
+  const calls = [];
+  const fetchImpl = async (url, { method }) => {
+    const key = `${method} ${url.replace("https://api.notion.com/v1", "").split("?")[0]}`;
+    calls.push(key);
+    const data = routes[key];
+    return { ok: Boolean(data), status: data ? 200 : 404, json: async () => data ?? { message: "không thấy" } };
+  };
+  return { calls, fetchImpl };
+}
+
+test("nối Notion: nhận link bảng, hoặc dùng lại bảng Tasks có sẵn trong trang", async () => {
+  const routes = {
+    "GET /databases/db1": { data_sources: [{ id: "ds1" }] },
+    "GET /data_sources/ds1": { properties: PROPS },
+    "GET /blocks/page1/children": { results: [{ id: "db1", type: "child_database", child_database: { title: "Tasks" } }] },
+  };
+  for (const id of ["db1", "page1"]) {
+    const { calls, fetchImpl } = fakeNotion(routes);
+    assert.equal(await connectTasks("t", id, fetchImpl), "ds1");
+    assert.ok(!calls.some((c) => c.startsWith("POST")), "không được tạo bảng mới");
+  }
+});
+
+test("nối Notion: trang chưa có bảng thì tạo, bảng thiếu cột thì báo lỗi", async () => {
+  const empty = fakeNotion({
+    "GET /blocks/page1/children": { results: [] },
+    "POST /databases": { data_sources: [{ id: "moi" }] },
+    "PATCH /data_sources/moi": {},
+  });
+  assert.equal(await connectTasks("t", "page1", empty.fetchImpl), "moi");
+  const wrong = fakeNotion({
+    "GET /databases/db1": { data_sources: [{ id: "ds1" }] },
+    "GET /data_sources/ds1": { properties: { "Tên": { type: "title" } } },
+  });
+  await assert.rejects(connectTasks("t", "db1", wrong.fetchImpl), /Hạng mục, Trạng thái/);
+});
+
+test("nối Notion từ văn phòng: chỉ lưu khi nối được, đổi bảng phải xác nhận", async (t) => {
+  delete process.env.NOTION_TOKEN;
+  delete process.env.NOTION_DATA_SOURCE_ID;
+  t.after(() => { delete process.env.NOTION_TOKEN; delete process.env.NOTION_DATA_SOURCE_ID; });
+  const saved = [];
+  let fail = true;
+  const call = await serve(t, {
+    canEncrypt: () => true,
+    saveConfig: async (k, v) => saved.push([k, v]),
+    connect: async () => { if (fail) throw new Error("Notion 401"); return "ds9"; },
+  });
+  const page = "https://www.notion.so/Du-an-0123456789abcdef0123456789abcdef";
+  assert.equal((await call("/setup-notion", { page, token: "ntn_x" })).status, 502);
+  assert.deepEqual(saved, []);
+  fail = false;
+  assert.equal((await call("/setup-notion", { page, token: "ntn_x" })).status, 200);
+  assert.deepEqual(saved, [["NOTION_TOKEN", "ntn_x"], ["NOTION_DATA_SOURCE_ID", "ds9"]]);
+  process.env.NOTION_TOKEN = "cu";
+  process.env.NOTION_DATA_SOURCE_ID = "ds1";
+  assert.equal((await call("/setup-notion", { page })).status, 409);
+  assert.equal((await call("/setup-notion", { page, replace: true })).status, 200);
+});
+
+test("Notion lỗi thì văn phòng vẫn mở được và báo lỗi", async (t) => {
+  const call = await serve(t, { store: { demo: false, listTasks: async () => { throw new Error("Notion 404"); } } });
+  const { status, data } = await call("/board");
+  assert.equal(status, 200);
+  assert.deepEqual(data.tasks, []);
+  assert.match(data.notion.error, /Notion 404/);
+});

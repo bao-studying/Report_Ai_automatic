@@ -68,6 +68,7 @@ const button = (label, onclick, props = {}) =>
   el('button', { type: 'button', textContent: label, onclick: () => Promise.resolve(onclick()).catch((e) => openDialog('Lỗi', el('p', { textContent: e.message }))), ...props });
 
 function openDialog(title, ...content) {
+  $('#dialog').className = '';
   $('#dialog-title').textContent = title;
   $('#dialog-body').replaceChildren(...content);
   if (!$('#dialog').open) $('#dialog').showModal();
@@ -213,30 +214,47 @@ function editProfile(role) {
 const FILE_TABS = [['dp', 'Điều phối'], ['be', 'Logic'], ['fe', 'Giao diện'], ['db', 'Dữ liệu'], ['tt', 'Thực tập sinh']];
 let internDraft = ''; // giữ nội dung đang gõ khi đóng mở hồ sơ
 
+// Màu theo hạng mục và trạng thái, dùng chung cho TV tiến độ và hồ sơ.
+const COLORS = { 'Dữ liệu': '#e8b94a', Logic: '#6fd08c', 'Giao diện': '#6fb4ff' };
+const STATUS_COLORS = { 'To do': '#9aa3bb', Doing: '#e8b94a', 'Chờ tích hợp': '#b79cff', Done: '#6fd08c', Blocked: '#ff8f87', 'Cần sửa': '#ffab6b' };
+
+function chip(text, color) {
+  const node = el('span', { className: 'chip', textContent: text });
+  if (color) node.style.setProperty('--tone', color);
+  return node;
+}
+const card = (title, ...content) => el('section', { className: 'card' }, title && el('h3', { textContent: title }), ...content.filter(Boolean));
+// Ảnh chân dung cắt từ bộ hình nhân vật đang đi lại trên map.
+function avatar(id) {
+  const node = el('span', { className: 'avatar', ariaHidden: 'true' });
+  node.style.backgroundImage = `url(pixel/char_${id}.png)`;
+  return node;
+}
+
 function roleDetail(role) {
   const profile = board.staff?.[role.id];
   const task = board.tasks.find((t) => t.id === role.taskId);
-  const info = profile && el('div', {},
-    el('p', { className: 'who', textContent: profile.account ? `👤 ${profile.name || 'Nhân viên'} · ${profile.account}` : '👤 Chưa gắn tài khoản' }),
-    profile.note && el('p', { textContent: `Ghi chú: ${profile.note}` }),
-    profile.brief && el('p', { textContent: `Dặn dò: ${profile.brief}` }),
-    button('Sửa hồ sơ', () => editProfile(role)));
   let work;
   if (role.id === 'dp') {
-    work = el('div', { className: 'row' },
-      button('Chia task', () => showPacket({ roleId: 'dp', mode: 'chia' })),
+    work = card('Điều phối công việc', el('div', { className: 'actions' },
+      button('Chia task', () => showPacket({ roleId: 'dp', mode: 'chia' }), { className: 'primary' }),
       button('Tích hợp', () => showPacket({ roleId: 'dp', mode: 'tich-hop' })),
-      button('Báo cáo', () => showPacket({ roleId: 'dp', mode: 'bao-cao' })));
+      button('Báo cáo', () => showPacket({ roleId: 'dp', mode: 'bao-cao' }))));
   } else if (task) {
-    work = el('div', {},
-      el('p', { textContent: `Việc hiện tại: ${task.title} (${task.status})` }),
-      el('div', { className: 'row' },
-        button('Giao cho Claude', () => showPacket({ roleId: role.id, taskId: task.id })),
-        button('Xem', () => openTask(task.id))));
+    work = card('Việc hiện tại',
+      el('p', { className: 'title' }, chip(task.status, STATUS_COLORS[task.status]), ` ${task.title}`),
+      el('div', { className: 'actions' },
+        button('Giao cho Claude', () => showPacket({ roleId: role.id, taskId: task.id }), { className: 'primary' }),
+        button('Xem chi tiết', () => openTask(task.id))));
   } else {
-    work = el('p', { textContent: 'Chưa có việc sẵn sàng.' });
+    work = card('Việc hiện tại', el('p', { className: 'muted', textContent: 'Chưa có việc sẵn sàng.' }));
   }
-  return [el('h3', { textContent: role.name }), work, info];
+  const line = (label, value) => [el('dt', { textContent: label }), el('dd', { textContent: value || '—' })];
+  const info = profile && card('Hồ sơ',
+    el('dl', {}, ...line('Nhân viên', profile.name), ...line('Tài khoản Claude', profile.account),
+      ...line('Ghi chú', profile.note), ...line('Dặn dò', profile.brief)),
+    el('div', { className: 'actions' }, button('Sửa hồ sơ', () => editProfile(role))));
+  return [work, info];
 }
 
 function internDetail() {
@@ -250,54 +268,104 @@ function internDetail() {
     else showText(out);
   }, { disabled: !board.interns });
   return [
-    el('h3', { textContent: 'THỰC TẬP SINH' }),
-    !board.interns && el('p', { textContent: 'Chưa có thực tập sinh (thiếu GEMINI_API_KEY).' }),
-    el('div', { className: 'row' }, job('Tóm tắt tiến độ', 'tom-tat'), job('Đọc log lỗi', 'doc-loi'),
-      job('Soạn task nháp', 'soan-task'), job('Tra cứu tin', 'tra-cuu')),
-    input,
+    !board.interns && el('p', { className: 'error', textContent: 'Chưa có thực tập sinh (thiếu GEMINI_API_KEY).' }),
+    card('Nội dung giao', input),
+    card('Chọn việc', el('div', { className: 'actions' }, job('Tóm tắt tiến độ', 'tom-tat'), job('Đọc log lỗi', 'doc-loi'),
+      job('Soạn task nháp', 'soan-task'), job('Tra cứu tin', 'tra-cuu'))),
   ];
 }
 
 function openFiles(id = 'dp') {
   if (!board) return;
   const role = board.roles.find((r) => r.id === id);
-  openDialog('Hồ sơ nhân viên',
-    el('div', { className: 'row files' }, ...FILE_TABS.map(([key, label]) =>
-      button(label, () => openFiles(key), { ariaPressed: String(key === id) }))),
-    ...(role ? roleDetail(role) : internDetail()).filter(Boolean));
+  const people = FILE_TABS.map(([key, label]) => {
+    const name = board.staff?.[key]?.name;
+    const person = button('', () => openFiles(key), { className: 'person', ariaPressed: String(key === id) });
+    person.append(avatar(key), el('span', {}, el('b', { textContent: label }),
+      el('small', { textContent: name || (key === 'tt' ? 'Gemini' : 'Chưa đặt tên') })));
+    return person;
+  });
+  const heading = el('div', { className: 'heading' }, avatar(id), el('div', {},
+    el('h3', { textContent: role?.name ?? 'THỰC TẬP SINH' }),
+    el('small', { className: 'muted', textContent: role?.dirs ?? 'Soạn nháp, bạn duyệt mới ghi' })));
+  openDialog('Hồ sơ nhân viên', el('div', { className: 'files' },
+    el('nav', { className: 'people', ariaLabel: 'Nhân viên' }, ...people),
+    el('div', { className: 'detail' }, heading, ...(role ? roleDetail(role) : internDetail()).filter(Boolean))));
+  $('#dialog').className = 'wide';
+}
+
+// Ô nối dự án Notion: bảng Tasks ở đó là nguồn việc cho cả văn phòng.
+function notionPanel() {
+  const { connected, hasToken, canSaveToken, error } = board.notion;
+  const message = el('p', { className: 'error', role: 'alert' });
+  const token = el('input', { type: 'password', autocomplete: 'off', disabled: !canSaveToken, placeholder: hasToken ? 'Để trống nếu giữ token hiện tại' : 'ntn_...', required: !hasToken });
+  const page = el('input', { placeholder: 'https://www.notion.so/...', required: true });
+  const submit = el('button', { className: 'primary', textContent: connected ? 'Đổi dự án' : 'Nối dự án' });
+  const form = el('form', {
+    onsubmit: async (event) => {
+      event.preventDefault();
+      if (connected && !confirm('Đổi sang bảng Tasks khác? Văn phòng sẽ lấy việc từ bảng mới.')) return;
+      submit.disabled = true;
+      submit.textContent = 'Đang nối...';
+      message.textContent = '';
+      try {
+        await api('/api/office/setup-notion', { page: page.value, token: token.value, replace: true });
+        await refresh();
+        openProgress();
+      } catch (err) {
+        message.textContent = err.message;
+        submit.disabled = false;
+        submit.textContent = connected ? 'Đổi dự án' : 'Nối dự án';
+      }
+    },
+  },
+  el('label', {}, 'Link trang dự án hoặc bảng Tasks', page),
+  el('label', {}, 'Notion token', token),
+  el('p', { className: 'muted' },
+    'Tạo token tại ',
+    el('a', { href: 'https://www.notion.so/my-integrations', target: '_blank', rel: 'noopener', textContent: 'Notion integrations' }),
+    ', rồi mở trang dự án → ··· → Connections để thêm integration.'),
+  !canSaveToken && el('p', { className: 'muted', textContent: 'Muốn lưu token tại đây, thêm biến CONFIG_SECRET trên Render.' }),
+  message, submit);
+  const state = error ? chip('Lỗi kết nối', STATUS_COLORS.Blocked)
+    : connected ? chip('Đã nối', STATUS_COLORS.Done) : chip('Chưa nối · đang dùng dữ liệu mẫu', STATUS_COLORS.Doing);
+  return card(null,
+    el('div', { className: 'between' }, el('h3', { textContent: 'Dự án Notion' }), state),
+    error && el('p', { className: 'error', textContent: error }),
+    connected ? el('details', { open: Boolean(error) }, el('summary', { textContent: 'Đổi dự án' }), form) : form);
+}
+
+function meter(label, done, total, percent, color) {
+  const bar = el('progress', { max: 100, value: percent, ariaLabel: label });
+  const node = el('div', { className: 'card meter' }, el('small', { textContent: label }),
+    el('strong', { textContent: `${percent}%` }), bar, el('small', { className: 'muted', textContent: `${done}/${total} task xong` }));
+  node.style.setProperty('--tone', color);
+  return node;
 }
 
 function openProgress() {
   if (!board) return;
-  const setup = board.canSetup && el('form', {
-    id: 'setup', className: 'row',
-    onsubmit: async (event) => {
-      event.preventDefault();
-      try {
-        await api('/api/office/setup-notion', { page: event.target.elements.page.value });
-        await refresh();
-        openProgress();
-      } catch (err) {
-        openDialog('Lỗi', el('p', { textContent: err.message }));
-      }
-    },
-  }, el('input', { name: 'page', placeholder: 'Dán link trang Notion của dự án', required: true }), el('button', { textContent: 'Tạo bảng Tasks' }));
+  const done = board.progress.reduce((sum, p) => sum + p.done, 0);
+  const total = board.progress.reduce((sum, p) => sum + p.total, 0);
+  const groups = board.statuses
+    .map((status) => [status, board.tasks.filter((t) => t.status === status)])
+    .filter(([, items]) => items.length);
   openDialog('Tiến độ dự án',
-    ...[setup,
-      ...board.progress.map((p) => el('label', { className: 'progress' },
-        el('span', { textContent: `${p.category}: ${p.done}/${p.total} (${p.percent}%)` }),
-        el('progress', { max: 100, value: p.percent }))),
-      github && el('p', { textContent: github }),
-      el('h3', { textContent: 'Danh sách task' }),
-      el('div', { className: 'board' }, ...board.statuses.map((status) => {
-        const items = board.tasks.filter((t) => t.status === status);
-        return el('div', { className: 'column' }, el('h3', { textContent: `${status} (${items.length})` }),
-          ...items.map((t) => button(t.title, () => openTask(t.id), {
-            className: 'task',
-            title: t.waiting.length ? `Chờ: ${t.waiting.join(', ')}` : t.category,
-          })));
-      })),
-    ].filter(Boolean));
+    notionPanel(),
+    el('div', { className: 'meters' },
+      meter('Toàn dự án', done, total, total ? Math.round((done * 100) / total) : 0, '#eceff7'),
+      ...board.progress.map((p) => meter(p.category, p.done, p.total, p.percent, COLORS[p.category]))),
+    ...(github ? [el('p', { className: 'muted', textContent: github })] : []),
+    el('h3', { textContent: `Danh sách task (${board.tasks.length})` }),
+    ...(groups.length ? groups.map(([status, items]) => el('section', { className: 'group' },
+      el('h4', {}, chip(`${status} · ${items.length}`, STATUS_COLORS[status])),
+      ...items.map((t) => {
+        const row = button('', () => openTask(t.id), { className: 'task' });
+        row.append(el('span', { textContent: t.title }), t.category ? chip(t.category, COLORS[t.category]) : '',
+          ...(t.waiting.length ? [el('small', { className: 'muted', textContent: `Chờ: ${t.waiting.join(', ')}` })] : []));
+        return row;
+      }))) : [el('p', { className: 'muted', textContent: 'Chưa có task nào.' })]));
+  $('#dialog').className = 'wide';
 }
 
 function actorFor(role) {

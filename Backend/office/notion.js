@@ -136,4 +136,35 @@ async function createTasksDatabase(token, pageId, fetchImpl) {
   return id;
 }
 
-module.exports = { toTask, notionClient, notionStore, createTasksDatabase };
+const NEEDED = { 'Tên': 'title', 'Hạng mục': 'select', 'Trạng thái': 'select' };
+
+/**
+ * `id` là link bảng Tasks hoặc trang dự án. Ưu tiên dùng bảng có sẵn, chỉ tạo mới khi trang chưa có
+ * bảng nào tên "Tasks". Trả về data source id.
+ */
+async function connectTasks(token, id, fetchImpl) {
+  const call = notionClient(token, fetchImpl);
+  const use = async (database) => {
+    const source = database.data_sources[0].id;
+    const { properties } = await call(`/data_sources/${source}`);
+    const missing = Object.keys(NEEDED).filter((name) => properties[name]?.type !== NEEDED[name]);
+    if (missing.length) {
+      throw Object.assign(new Error(`Bảng này thiếu cột đúng kiểu: ${missing.join(', ')}`), { status: 400 });
+    }
+    return source;
+  };
+
+  const database = await call(`/databases/${id}`).catch(() => null);
+  if (database) return use(database);
+  let cursor;
+  do {
+    const q = cursor ? `&start_cursor=${cursor}` : '';
+    const page = await call(`/blocks/${id}/children?page_size=100${q}`);
+    const found = page.results.find((b) => b.type === 'child_database' && b.child_database.title.trim() === 'Tasks');
+    if (found) return use(await call(`/databases/${found.id}`));
+    cursor = page.has_more ? page.next_cursor : null;
+  } while (cursor);
+  return createTasksDatabase(token, id, fetchImpl);
+}
+
+module.exports = { toTask, notionClient, notionStore, createTasksDatabase, connectTasks };
