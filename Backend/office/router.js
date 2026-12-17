@@ -111,6 +111,14 @@ function officeRouter(deps = {}) {
 
   router.get("/task", handle((_body, query) => task(query.id)));
 
+  router.get("/project", handle(async () => (await store().project?.()) ?? { title: null }));
+
+  router.get("/project/page", handle(async (_body, query) => {
+    const page = await store().projectPage?.(String(query.id));
+    if (!page) throw fail(404, "Không thấy trang trong dự án");
+    return page;
+  }));
+
   router.post("/packet", handle(async ({ roleId, taskId, mode, note }) => {
     if (roleId === "dp") {
       if (!Object.hasOwn(COORDINATOR_MODES, mode)) throw fail(400, "Chế độ không hợp lệ");

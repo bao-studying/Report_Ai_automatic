@@ -61,7 +61,8 @@ function notionStore({ token, dataSourceId, fetchImpl }) {
       const q = cursor ? `&start_cursor=${cursor}` : '';
       const page = await call(`/blocks/${id}/children?page_size=100${q}`);
       for (const b of page.results) {
-        const text = plain(b[b.type]?.rich_text);
+        // Hàng của bảng không có rich_text mà chia theo ô.
+        const text = b.type === 'table_row' ? b.table_row.cells.map(plain).join(' | ') : plain(b[b.type]?.rich_text);
         if (text) lines.push('  '.repeat(depth) + (/list_item|to_do/.test(b.type) ? '- ' : '') + text);
         if (b.has_children && depth < 2 && b.type !== 'child_page') lines.push(await blockText(b.id, depth + 1));
       }
@@ -82,9 +83,43 @@ function notionStore({ token, dataSourceId, fetchImpl }) {
     return tasks.sort((a, b) => a.title.localeCompare(b.title, 'vi', { numeric: true }));
   }
 
+  const link = (id) => `https://www.notion.so/${id.replace(/-/g, '')}`;
+
+  // Trang dự án là trang chứa bảng Tasks đang nối, nên không cần cấu hình thêm.
+  async function project() {
+    const source = await call(`/data_sources/${dataSourceId}`);
+    const database = await call(`/databases/${source.parent.database_id}`);
+    const pageId = database.parent?.page_id;
+    if (!pageId) return null;
+    const page = await call(`/pages/${pageId}`);
+    const blocks = [];
+    let cursor;
+    do {
+      const q = cursor ? `&start_cursor=${cursor}` : '';
+      const found = await call(`/blocks/${pageId}/children?page_size=100${q}`);
+      blocks.push(...found.results);
+      cursor = found.has_more ? found.next_cursor : null;
+    } while (cursor);
+    const items = blocks
+      .filter((b) => b.type === 'child_page' || b.type === 'child_database')
+      .map((b) => ({ id: b.id, type: b.type === 'child_page' ? 'page' : 'database', title: b[b.type].title, url: link(b.id) }));
+    return {
+      title: plain(Object.values(page.properties).find((p) => p.type === 'title')?.title),
+      url: page.url,
+      intro: blocks.map((b) => plain(b[b.type]?.rich_text)).filter(Boolean).join('\n'),
+      items,
+    };
+  }
+
   return {
     demo: false,
     listTasks,
+    project,
+    async projectPage(id) {
+      // Chỉ đọc trang con trực tiếp của dự án, không đọc trang tùy ý trong workspace.
+      const item = (await project())?.items.find((i) => i.id === id && i.type === 'page');
+      return item ? { title: item.title, content: await blockText(id) } : null;
+    },
     async getTask(id) {
       // Chỉ đọc task thuộc bảng Tasks, không đọc trang tùy ý trong workspace.
       const task = (await listTasks()).find((t) => t.id === id);

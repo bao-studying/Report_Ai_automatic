@@ -343,6 +343,29 @@ function meter(label, done, total, percent, color) {
   return node;
 }
 
+// Tổng quan: trang dự án trên Notion, đọc trang con ngay tại đây.
+async function openOverview() {
+  openDialog('Tổng quan dự án', el('p', { textContent: 'Đang đọc từ Notion...' }));
+  const data = await api('/api/office/project');
+  if (!data.title) {
+    openDialog('Tổng quan dự án', el('p', { textContent: 'Chưa nối dự án Notion. Nối trong TV tiến độ.' }));
+    return;
+  }
+  const external = (url, label) => el('a', { href: url, target: '_blank', rel: 'noopener', textContent: label });
+  const readPage = async (item) => {
+    const page = await api(`/api/office/project/page?id=${encodeURIComponent(item.id)}`);
+    openDialog(page.title,
+      el('div', { className: 'actions' }, button('← Tổng quan', openOverview), external(item.url, 'Mở trên Notion')),
+      el('p', { className: 'doc', textContent: page.content || 'Trang chưa có nội dung.' }));
+    $('#dialog').className = 'wide';
+  };
+  openDialog('Tổng quan dự án',
+    card(data.title, data.intro && el('p', { className: 'doc', textContent: data.intro }), external(data.url, 'Mở trang dự án trên Notion')),
+    card('Tài liệu', el('div', { className: 'actions' }, ...data.items.map((item) =>
+      item.type === 'page' ? button(`📄 ${item.title}`, () => readPage(item)) : external(item.url, `🗃️ ${item.title} ↗`)))));
+  $('#dialog').className = 'wide';
+}
+
 function openProgress() {
   if (!board) return;
   const done = board.tasks.filter((t) => t.status === 'Done').length;
@@ -351,6 +374,7 @@ function openProgress() {
     .map((status) => [status, board.tasks.filter((t) => t.status === status)])
     .filter(([, items]) => items.length);
   openDialog('Tiến độ dự án',
+    board.notion.connected ? button('📘 Tổng quan dự án', openOverview) : '',
     notionPanel(),
     el('div', { className: 'meters' },
       meter('Toàn dự án', done, total, total ? Math.round((done * 100) / total) : 0, '#eceff7'),
@@ -462,6 +486,7 @@ function drawDesktop() {
   $('#desktop').replaceChildren(
     icon('📊', 'Báo cáo FinSight', openReport),
     icon('📈', 'Tiến độ dự án', () => openProgress()),
+    icon('📘', 'Tổng quan dự án', () => openOverview()),
     icon('🗂️', 'Hồ sơ nhân viên', () => openFiles()),
     icon('📝', 'Bảng ghi chú', () => openNotes()),
     icon(inMeeting ? '✅' : '🪑', inMeeting ? 'Kết thúc họp' : 'Gọi họp', () => {

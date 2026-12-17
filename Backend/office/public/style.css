@@ -104,3 +104,5 @@ html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
 }
 #login { max-height: calc(100dvh - 16px); overflow: auto; }
 @media (max-height: 560px) { #login { margin: 8px auto; padding: 14px; gap: 8px; } .brand img { display: none; } }
+
+.doc { white-space: pre-wrap; overflow-wrap: anywhere; }
