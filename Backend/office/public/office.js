@@ -1,5 +1,5 @@
 // Văn phòng pixel: hình và bản đồ từ pixel-agents (xem pixel/CREDITS.txt).
-import { createBoss } from './boss.js';
+import { createBoss } from './boss.mjs';
 import { createCrowd } from './npc.mjs';
 import { BOSS_SEAT, MEETING_SEATS, TABLE } from './meeting.mjs';
 
@@ -10,6 +10,15 @@ const SCALE = 3;
 const IDS = ['db', 'be', 'fe', 'dp', 'tt'];
 const NAMES = { db: 'Dữ liệu', be: 'Logic', fe: 'Giao diện', dp: 'Điều phối', tt: 'Thực tập' };
 const ROW = { down: 0, up: 1, right: 2 };
+// Trạng thái văn phòng lưu trên trình duyệt này, để tải lại trang không bị làm lại từ đầu.
+const SAVE_KEY = 'finsight_office_scene_v1';
+function readSaved() {
+  try {
+    return JSON.parse(localStorage.getItem(SAVE_KEY)) ?? {};
+  } catch {
+    return {};
+  }
+}
 
 // Toạ độ là điểm giữa chân nhân vật, tính bằng pixel của bản đồ.
 const at = (col, row) => [col * T + 8, (row - 9) * T + 14];
@@ -43,8 +52,11 @@ export function officeScene(canvas, onPick, onAct = onPick, onBoard = () => {}) 
   let names = {}; // tên đặt trong hồ sơ, hiện trên đầu nhân vật
   const drawn = {}; // vị trí nhân vật ở khung hình cuối, để bấm trúng
   let boss;
-  let meeting = false;
-  let bossToSeat = false; // Boss đang đi tới hoặc đang ngồi đầu bàn
+  let crowd;
+  let loaded = false; // đã nhận việc từ bảng task
+  const saved = readSaved();
+  let meeting = saved.meeting === true;
+  let bossToSeat = saved.bossToSeat === true; // Boss đang đi tới hoặc đang ngồi đầu bàn
   const bossAnchor = [BOSS_SEAT.pos[0] - 8, BOSS_SEAT.pos[1]]; // ô trống cạnh ghế
   let near; // vai đứng gần Boss nhất
 
@@ -141,9 +153,11 @@ export function officeScene(canvas, onPick, onAct = onPick, onBoard = () => {}) 
     return 1;
   }
 
-  function start(images, scene, crowd) {
+  function start(images, scene) {
     let last;
     function draw(time) {
+      // Chưa biết ai đang có việc thì đứng yên, kẻo nhân vật đang ngồi máy bị cho đứng dậy.
+      if (!loaded) return requestAnimationFrame(draw);
       const dt = Math.min(0.05, (time - (last ?? time)) / 1000);
       last = time;
       const moving = boss.step(dt);
@@ -226,8 +240,9 @@ export function officeScene(canvas, onPick, onAct = onPick, onBoard = () => {}) 
         ...[1, 2, 3].map((n) => `PC_FRONT_ON_${n}`),
       ]);
       const images = Object.fromEntries(await Promise.all([...names].map(async (n) => [n, await load(n)])));
-      boss = createBoss(walk, at(5, 15).map((v, i) => (i ? v - 2 : v)));
-      start(images, scene.filter((item) => item.img !== 'LARGE_PAINTING'), createCrowd({ walk, seats: SEATS, meetingSeats: MEETING_SEATS, still }));
+      boss = createBoss(walk, at(5, 15).map((v, i) => (i ? v - 2 : v)), saved.boss);
+      crowd = createCrowd({ walk, seats: SEATS, meetingSeats: MEETING_SEATS, still, saved: saved.crowd });
+      start(images, scene.filter((item) => item.img !== 'LARGE_PAINTING'));
     })
     .catch((error) => {
       g.fillStyle = '#ffb4a9';
@@ -265,8 +280,20 @@ export function officeScene(canvas, onPick, onAct = onPick, onBoard = () => {}) 
   canvas.addEventListener('keyup', (event) => boss?.release(event.code));
   canvas.addEventListener('blur', () => boss?.stop());
 
+  function save() {
+    if (!loaded || !crowd) return; // chưa dựng xong thì không ghi đè bản đã lưu
+    try {
+      localStorage.setItem(SAVE_KEY, JSON.stringify({ meeting, bossToSeat, boss: boss.snapshot(), crowd: crowd.snapshot() }));
+    } catch {
+      // trình duyệt chặn storage: bỏ qua
+    }
+  }
+  window.addEventListener('pagehide', save);
+  document.addEventListener('visibilitychange', () => document.hidden && save());
+
   return {
-    update(next) { actors = next; },
+    inMeeting: meeting,
+    update(next) { actors = next; loaded = true; },
     meeting(value) {
       meeting = value;
       bossToSeat = value;

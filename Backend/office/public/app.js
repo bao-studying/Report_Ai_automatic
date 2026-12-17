@@ -292,12 +292,16 @@ const scene = officeScene(
 );
 $('#open-notes').onclick = openNotes;
 
-let inMeeting = false;
+let inMeeting = scene.inMeeting;
+function showMeeting() {
+  $('#meeting').textContent = inMeeting ? '✅ Kết thúc họp' : '🪑 Họp';
+  $('#meeting').setAttribute('aria-pressed', String(inMeeting));
+}
+showMeeting();
 $('#meeting').onclick = () => {
   inMeeting = !inMeeting;
   scene.meeting(inMeeting);
-  $('#meeting').textContent = inMeeting ? '✅ Kết thúc họp' : '🪑 Họp';
-  $('#meeting').setAttribute('aria-pressed', String(inMeeting));
+  showMeeting();
   if (inMeeting) $('#office').scrollIntoView({ block: 'end', behavior: 'smooth' });
 };
 

@@ -7,10 +7,13 @@ const KEYS = {
   KeyW: [0, -1], KeyS: [0, 1], KeyA: [-1, 0], KeyD: [1, 0],
 };
 
-export function createBoss(walk, start) {
-  let [x, y] = start;
-  let dir = 'down';
-  let path = [];
+const isPoint = (p) => Array.isArray(p) && p.length === 2 && p.every(Number.isFinite);
+
+export function createBoss(walk, start, saved) {
+  const ok = isPoint(saved?.pos) && Array.isArray(saved.path) && saved.path.every(isPoint);
+  let [x, y] = ok ? saved.pos : start;
+  let dir = ok ? saved.dir : 'down';
+  let path = ok ? [...saved.path] : [];
   const held = new Set();
   const free = (px, py) => walk[Math.floor(py / T)]?.[Math.floor(px / T)] === '1';
 
@@ -53,6 +56,7 @@ export function createBoss(walk, start) {
   return {
     step,
     walkTo,
+    snapshot: () => ({ pos: [x, y], dir, path: [...path] }),
     press(code) {
       if (!KEYS[code]) return false;
       held.add(code);

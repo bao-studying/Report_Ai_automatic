@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import { findPath, cellOf, isFree } from '../office/public/path.mjs';
 import { MEETING_SEATS, BOSS_SEAT } from '../office/public/meeting.mjs';
 import { createCrowd, HOMES, SPOTS, STOP_RADIUS } from '../office/public/npc.mjs';
+import { createBoss } from '../office/public/boss.mjs';
 
 const walk = JSON.parse(fs.readFileSync(new URL('../office/public/pixel/walk.json', import.meta.url), 'utf8'));
 const at = (col, row) => [col * 16 + 8, (row - 9) * 16 + 14];
@@ -70,4 +71,43 @@ test('họp: mọi người vào ngồi đúng ghế, tan họp thì rời phòn
   for (let i = 0; i < 1500; i++) out = crowd.update(0.05, { states });
   assert.deepEqual(out.db.pos, seats.db.pos);
   for (const id of ['be', 'fe', 'dp', 'tt']) assert.ok(isFree(walk, ...cellOf(out[id].pos)), id);
+});
+
+const reload = (value) => JSON.parse(JSON.stringify(value));
+
+test('tải lại trang: nhân vật tiếp tục đúng chỗ và đúng việc đang làm', () => {
+  for (const [states, meeting, steps] of [[{}, false, 300], [{}, false, 900], [{ db: 'work' }, false, 40], [{}, true, 60]]) {
+    const options = { walk, seats, meetingSeats: MEETING_SEATS };
+    const before = createCrowd({ ...options, rand: seeded(9) });
+    for (let i = 0; i < steps; i++) before.update(0.05, { states, meeting });
+    const after = createCrowd({ ...options, rand: seeded(9), saved: reload(before.snapshot()) });
+    assert.deepEqual(after.update(0, { states, meeting }), before.update(0, { states, meeting }));
+  }
+});
+
+test('tải lại trang: chỗ làm việc vặt đang dùng vẫn được giữ', () => {
+  const before = createCrowd({ walk, seats, rand: seeded(7) });
+  for (let i = 0; i < 4000; i++) {
+    before.update(0.05, {});
+    const after = createCrowd({ walk, seats, rand: seeded(7), saved: reload(before.snapshot()) });
+    const spots = Object.values(after.snapshot()).map((n) => n.spot?.id).filter(Boolean);
+    assert.equal(new Set(spots).size, spots.length);
+  }
+});
+
+test('dữ liệu lưu bị hỏng thì bắt đầu lại như mới', () => {
+  const fresh = createCrowd({ walk, seats, rand: seeded(1) }).update(0, {});
+  for (const saved of [null, 'x', { db: { pos: ['a', 1] } }, { db: { pos: [1, 1], mode: 'bay', path: [] } }]) {
+    assert.deepEqual(createCrowd({ walk, seats, rand: seeded(1), saved }).update(0, {}), fresh);
+  }
+});
+
+test('tải lại trang: Boss đứng đúng chỗ và đi tiếp đường đang đi', () => {
+  const before = createBoss(walk, [88, 100]);
+  before.walkTo(200, 100);
+  for (let i = 0; i < 10; i++) before.step(0.05);
+  const after = createBoss(walk, [88, 100], reload(before.snapshot()));
+  assert.deepEqual(after.pos, before.pos);
+  for (let i = 0; i < 200; i++) { before.step(0.05); after.step(0.05); }
+  assert.deepEqual(after.pos, before.pos);
 });

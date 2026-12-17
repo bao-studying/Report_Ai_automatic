@@ -29,6 +29,10 @@ const GESTURES = [
   { bubble: '📱', anim: 'stand', time: [3, 5] },
 ];
 
+const MODES = ['wait', 'seat', 'meet', 'walk', 'spot', 'approach', 'host', 'chat'];
+const isPoint = (p) => Array.isArray(p) && p.length === 2 && p.every(Number.isFinite);
+const isSaved = (n) => isPoint(n?.pos) && MODES.includes(n.mode) && Array.isArray(n.path) && n.path.every(isPoint);
+
 const faceVector = (dx, dy) => (Math.abs(dx) >= Math.abs(dy) ? (dx < 0 ? 'left' : 'right') : dy < 0 ? 'up' : 'down');
 const faceTo = (from, to) => faceVector(to[0] - from[0], to[1] - from[1]);
 const NEIGHBORS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
@@ -38,7 +42,7 @@ const NEIGHBORS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
  * update(dt, { states, boss }) trả về { id: { pos, dir, anim, bubble, ready, want } }.
  * anim: walk | stand | read | work | help | sit. meeting = true thì mọi người vào phòng họp.
  */
-export function createCrowd({ walk, seats, meetingSeats = {}, homes = HOMES, rand = Math.random, still = false }) {
+export function createCrowd({ walk, seats, meetingSeats = {}, homes = HOMES, rand = Math.random, still = false, saved }) {
   const ids = Object.keys(seats);
   const anchors = Object.fromEntries(ids.map((id) => [id, nearestFree(walk, cellOf(seats[id].pos))]));
   const meetAnchors = Object.fromEntries(
@@ -56,6 +60,13 @@ export function createCrowd({ walk, seats, meetingSeats = {}, homes = HOMES, ran
       },
     ]),
   );
+  // Khôi phục từ lần tải trang trước; chỉ dùng khi dữ liệu của mọi nhân vật còn hợp lệ.
+  if (ids.every((id) => isSaved(saved?.[id]))) {
+    for (const id of ids) {
+      Object.assign(npcs[id], saved[id], { id });
+      if (npcs[id].spot?.id) taken.set(npcs[id].spot.id, id);
+    }
+  }
   const assigned = (n) => n.want === 'work' || n.want === 'help';
 
   function release(n) {
@@ -317,5 +328,8 @@ export function createCrowd({ walk, seats, meetingSeats = {}, homes = HOMES, ran
     );
   }
 
-  return { update };
+  /** Toàn bộ trạng thái, dạng lưu được thành JSON, để truyền lại qua `saved`. */
+  const snapshot = () => structuredClone(npcs);
+
+  return { update, snapshot };
 }
