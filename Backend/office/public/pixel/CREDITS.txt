@@ -2,4 +2,4 @@ Hình trong thư mục này lấy và ghép từ pixel-agents (MIT, Pablo De Luc
 https://github.com/pablodelucca/pixel-agents
 Hình nhân vật dựa trên MetroCity của JIK-A-4 (CC0):
 https://jik-a-4.itch.io/metrocity-free-topdown-character-pack
-Nền văn phòng (bg.webp) dựng từ ảnh thiết kế do chủ dự án cung cấp, đã xoá nhân vật và nhãn vẽ sẵn trong ảnh.
+Không gian văn phòng (sàn, tường, cửa, đồ đạc) được vẽ hoàn toàn bằng code trong world.mjs và paint.mjs, không dùng ảnh nền.

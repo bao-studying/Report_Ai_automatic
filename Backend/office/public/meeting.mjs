@@ -1,5 +1,5 @@
 // Phòng họp ở dưới cùng bản đồ: vị trí bàn và chỗ ngồi (pixel logic, điểm giữa chân).
-export const TABLE = { x: 232, y: 239, w: 127, h: 34 };
+export const TABLE = { x: 232, y: 240, w: 128, h: 32 };
 export const BOSS_SEAT = { pos: [224, 262], dir: 'right' }; // đầu bàn
 export const MEETING_SEATS = {
   db: { pos: [272, 246], dir: 'down' },

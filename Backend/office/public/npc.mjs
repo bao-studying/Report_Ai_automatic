@@ -1,6 +1,7 @@
 // Hành vi của nhân vật trong văn phòng: đi dạo, làm việc vặt, trò chuyện,
 // về ghế khi có việc, và dừng lại chờ lệnh khi Boss đến gần.
 import { cellOf, centerOf, findPath, isFree, nearestFree } from './path.mjs';
+import { SPARE_SEAT } from './layout.mjs';
 
 export const SPEED = 36; // pixel mỗi giây, chậm hơn Boss (62)
 export const STOP_RADIUS = 40; // Boss lại gần hơn mức này thì dừng
@@ -9,11 +10,11 @@ const RESUME_DELAY = 0.7;
 const GLANCES = ['down', 'left', 'right'];
 
 // Ô nhân vật rảnh khi chưa có ai điều động (toạ độ ô: [cột, hàng]).
-export const HOMES = { db: [12, 5], be: [16, 5], fe: [11, 8], dp: [15, 8], tt: [13, 11] };
+export const HOMES = { db: [12, 5], be: [16, 5], fe: [10, 8], dp: [14, 8], tt: [14, 11] };
 
 // Chỗ để làm việc vặt, mỗi chỗ một người tại một thời điểm.
 export const SPOTS = [
-  { id: 'may-chu', cell: [11, 6], dir: 'left', anim: 'stand', bubble: '🖥️', time: [3, 5] },
+  { id: 'may-chu', cell: [12, 2], dir: 'left', anim: 'stand', bubble: '🖥️', time: [3, 5] },
   { id: 'ca-phe-1', cell: [26, 6], dir: 'right', anim: 'stand', bubble: '☕', time: [4, 7] },
   { id: 'ca-phe-2', cell: [26, 4], dir: 'right', anim: 'stand', bubble: '☕', time: [4, 7] },
   { id: 'cay', cell: [21, 8], dir: 'left', anim: 'stand', bubble: '🌱', time: [3, 5] },
@@ -26,15 +27,15 @@ export const SPOTS = [
 // owner: ghế làm việc của người đó, họ có việc thì người khác phải đứng dậy.
 const seatAt = (id, x, y, dir, extra) => ({ id, pos: [x, y], dir, ...extra });
 export const SIT_SPOTS = [
-  seatAt('ghe-ban-6', 247, 189, 'up'),
+  seatAt('ghe-ban-6', ...SPARE_SEAT, 'up'),
   seatAt('sofa-tren-1', 367, 78, 'down'),
   seatAt('sofa-tren-2', 382, 78, 'down'),
   seatAt('sofa-trai', 350, 107, 'right'),
   seatAt('sofa-phai', 402, 107, 'left'),
   seatAt('sofa-duoi', 368, 128, 'up'),
   seatAt('ghe-bong-ro', 413, 50, 'left'),
-  seatAt('ghe-game-1', 452, 60, 'up'),
-  seatAt('ghe-game-2', 472, 60, 'up'),
+  seatAt('ghe-game-1', 448, 60, 'up'),
+  seatAt('ghe-game-2', 480, 60, 'up'),
 ];
 const SIT_BUBBLES = ['', '💭', '📱', '☕', '😌', '📖'];
 

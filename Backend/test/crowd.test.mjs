@@ -1,13 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
-import { findPath, cellOf, isFree, closeBossRoom, BOSS_ROOM_FROM_COL, BOSS_ROOM_FROM_ROW } from '../office/public/path.mjs';
+import { findPath, cellOf, isFree } from '../office/public/path.mjs';
+import { WALK, NPC_WALK, TILES } from '../office/public/world.mjs';
 import { SEATS, BOSS_START, PC } from '../office/public/layout.mjs';
 import { MEETING_SEATS, BOSS_SEAT } from '../office/public/meeting.mjs';
 import { createCrowd, HOMES, SPOTS, STOP_RADIUS } from '../office/public/npc.mjs';
 import { createBoss } from '../office/public/boss.mjs';
 
-const walk = JSON.parse(fs.readFileSync(new URL('../office/public/pixel/walk.json', import.meta.url), 'utf8'));
+const walk = NPC_WALK;
 const seats = SEATS;
 const seeded = (seed) => () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
 
@@ -128,17 +128,25 @@ test('tải lại trang: Boss đứng đúng chỗ và đi tiếp đường đan
 
 test('phòng Boss: Boss vào được tới máy tính, nhân vật khác bị chặn ở cửa kính', () => {
   const stand = cellOf(PC.stand);
-  assert.ok(isFree(walk, ...stand));
-  assert.ok(findPath(walk, HOMES.fe, stand), 'Boss đi từ văn phòng tới máy tính');
-  assert.ok(!isFree(walk, ...cellOf([PC.x + 25, PC.y + 16])), 'bàn Boss không đi xuyên được');
-  assert.equal(walk[0].length, 37);
-  const closed = closeBossRoom(walk);
-  assert.equal(findPath(closed, HOMES.fe, stand), null);
-  const crowd = createCrowd({ walk: closed, seats, rand: seeded(5) });
+  assert.ok(isFree(WALK, ...stand));
+  assert.ok(findPath(WALK, HOMES.fe, stand), 'Boss đi từ văn phòng tới máy tính');
+  assert.ok(!isFree(WALK, ...cellOf([PC.x + 25, PC.y + 16])), 'bàn Boss không đi xuyên được');
+  assert.equal(WALK[0].length, 37);
+  assert.equal(findPath(NPC_WALK, HOMES.fe, stand), null);
+  const crowd = createCrowd({ walk: NPC_WALK, seats, rand: seeded(5) });
   for (let i = 0; i < 6000; i++) {
     for (const p of Object.values(crowd.update(0.05, {}))) {
       const [col, row] = cellOf(p.pos);
-      assert.ok(!(col >= BOSS_ROOM_FROM_COL && row >= BOSS_ROOM_FROM_ROW), `vào phòng Boss ${[col, row]}`);
+      assert.ok(col < 27 || row < 8 || row > 16 || col > 36, `vào phòng Boss ${[col, row]}`);
     }
   }
+});
+
+test('tường và cửa khớp với lưới đi: mọi ô đi được đều là sàn hoặc cửa, cửa nối được hai phòng', () => {
+  WALK.forEach((line, row) => [...line].forEach((cell, col) => {
+    if (cell === '1') assert.ok('.D'.includes(TILES[row][col]), `ô đi được trên tường ${[col, row]}`);
+  }));
+  for (const door of [[19, 3], [19, 10], [9, 10], [20, 12], [27, 10]]) assert.ok(isFree(WALK, ...door), `cửa ${door}`);
+  // mọi chỗ làm việc, ghế họp và đồ bấm được đều nối với nhau
+  for (const target of [[24, 14], [16, 14], [26, 4], [30, 5], [12, 2]]) assert.ok(findPath(NPC_WALK, HOMES.db, target), `${target}`);
 });
