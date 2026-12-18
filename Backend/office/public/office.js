@@ -168,7 +168,12 @@ export function officeScene(canvas, { onPick, onAct, onBoard, onTv, onFiles, onP
       const moving = boss.step(dt);
       g.imageSmoothingEnabled = false;
       g.clearRect(0, 0, canvas.width, canvas.height);
-      if (images.bg) sprite(images.bg, 0, 0);
+      if (images.bg) {
+        // Nền đã vẽ sẵn đúng kích thước canvas (tỉ lệ 2), không nhân thêm SCALE.
+        g.imageSmoothingEnabled = true;
+        g.drawImage(images.bg, 0, 0, canvas.width, canvas.height);
+        g.imageSmoothingEnabled = false;
+      }
       else fill('#14161f', 0, 0, W, H);
       tv();
       files();
