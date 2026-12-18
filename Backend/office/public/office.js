@@ -1,19 +1,16 @@
-// Văn phòng pixel: hình và bản đồ từ pixel-agents (xem pixel/CREDITS.txt).
+// Văn phòng pixel: nền vẽ sẵn (pixel/bg.webp), nhân vật từ pixel-agents (xem pixel/CREDITS.txt).
 import { createBoss } from './boss.mjs';
 import { createCrowd } from './npc.mjs';
 import { closeBossRoom } from './path.mjs';
-import { BOSS_SEAT, MEETING_SEATS, TABLE } from './meeting.mjs';
+import { BOSS_SEAT, MEETING_SEATS } from './meeting.mjs';
+import { BOARD, BOSS_START, FILES, GLASS, H, PC, SCALE, SEATS, TV, W } from './layout.mjs';
 
-const T = 16;
-const OFFICE_W = 20 * T; // văn phòng và phòng họp
-const W = 26 * T; // thêm phòng Boss nhỏ bên phải
-const H = 19 * T; // 12 hàng văn phòng + 7 hàng phòng họp
-const SCALE = 3;
 const IDS = ['db', 'be', 'fe', 'dp', 'tt'];
 const NAMES = { db: 'Dữ liệu', be: 'Logic', fe: 'Giao diện', dp: 'Điều phối', tt: 'Thực tập' };
 const ROW = { down: 0, up: 1, right: 2 };
 // Trạng thái văn phòng lưu trên trình duyệt này, để tải lại trang không bị làm lại từ đầu.
-const SAVE_KEY = 'finsight_office_scene_v1';
+// Bản đồ đã đổi nên dùng khoá mới, tránh dùng lại toạ độ của bản đồ cũ.
+const SAVE_KEY = 'finsight_office_scene_v2';
 function readSaved() {
   try {
     return JSON.parse(localStorage.getItem(SAVE_KEY)) ?? {};
@@ -22,26 +19,6 @@ function readSaved() {
   }
 }
 
-// Toạ độ là điểm giữa chân nhân vật, tính bằng pixel của bản đồ.
-const at = (col, row) => [col * T + 8, (row - 9) * T + 14];
-const SEATS = {
-  db: { pos: at(3, 14), dir: 'up', pc: [3 * T, 3 * T] },
-  be: { pos: at(7, 14), dir: 'up', pc: [7 * T, 3 * T] },
-  fe: { pos: at(3, 18), dir: 'right' },
-  dp: { pos: at(7, 16), dir: 'left' },
-  tt: { pos: at(7, 18), dir: 'left' },
-};
-
-// Bảng trắng trên tường phòng bên phải (toạ độ bản đồ), thay chỗ bức tranh lớn.
-const BOARD = { x: 212, y: 4, w: 56, h: 26 };
-
-// Đồ vật bấm được trên tường phòng họp, và chỗ đứng trước mỗi món.
-const TV = { x: 96, y: 197, w: 64, h: 27, stand: [128, 232] };
-const FILES = { x: 248, y: 197, w: 32, h: 27, stand: [264, 232] };
-// Máy tính trong phòng Boss: bấm vào máy, hoặc đứng ở `stand` rồi Enter, để mở các khung quản lý.
-const PC = { x: 352, y: 48, w: 16, h: 32, stand: [360, 92] };
-// Cửa kính phòng Boss: chỉ Boss ra vào được, tự mở khi Boss đứng gần.
-const GLASS = { x: 304, y: 112, w: 16, h: 48 };
 const inside = (box, x, y) => x >= box.x && x <= box.x + box.w && y >= box.y && y <= box.y + box.h;
 
 const load = (name) =>
@@ -49,7 +26,7 @@ const load = (name) =>
     const image = new Image();
     image.onload = () => resolve(image);
     image.onerror = () => reject(new Error(`Không tải được hình ${name}`));
-    image.src = `pixel/${name}.png`;
+    image.src = `pixel/${name === 'bg' ? 'bg.webp' : `${name}.png`}`;
   });
 
 export function officeScene(canvas, { onPick, onAct, onBoard, onTv, onFiles, onPc, onNear }) {
@@ -98,26 +75,26 @@ export function officeScene(canvas, { onPick, onAct, onBoard, onTv, onFiles, onP
   // Hiện tối đa 3 dòng đầu của ghi chú; bấm vào bảng để đọc hết và sửa.
   function whiteboard() {
     const [x, y, w, h] = [BOARD.x, BOARD.y, BOARD.w, BOARD.h].map((v) => v * SCALE);
-    g.fillStyle = '#8b93a7';
+    g.fillStyle = '#2a3140';
     g.fillRect(x, y, w, h);
     g.fillStyle = '#f7f8f4';
-    g.fillRect(x + 4, y + 4, w - 8, h - 10);
+    g.fillRect(x + 3, y + 3, w - 6, h - 9);
     ['#c0392b', '#2471a3', '#1e8449'].forEach((color, i) => {
       g.fillStyle = color;
-      g.fillRect(x + 12 + i * 18, y + h - 5, 12, 3);
+      g.fillRect(x + 8 + i * 14, y + h - 5, 10, 2);
     });
-    g.font = '600 12px system-ui, sans-serif';
+    g.font = '600 11px system-ui, sans-serif';
     g.textAlign = 'left';
     g.fillStyle = note ? '#22304a' : '#8b93a7';
     const lines = note.split('\n').filter((l) => l.trim());
     const fit = (line) => {
-      if (g.measureText(line).width <= w - 16) return line;
+      if (g.measureText(line).width <= w - 12) return line;
       let cut = line;
-      while (cut && g.measureText(`${cut}…`).width > w - 16) cut = cut.slice(0, -1);
+      while (cut && g.measureText(`${cut}…`).width > w - 12) cut = cut.slice(0, -1);
       return `${cut}…`;
     };
     (lines.length ? lines.slice(0, 3) : ['Bảng ghi chú']).forEach((line, i) =>
-      g.fillText(fit(line), x + 8, y + 18 + i * 17));
+      g.fillText(fit(line), x + 6, y + 15 + i * 13));
   }
 
   const fill = (color, x, y, w, h) => {
@@ -125,27 +102,9 @@ export function officeScene(canvas, { onPick, onAct, onBoard, onTv, onFiles, onP
     g.fillRect(x * SCALE, y * SCALE, w * SCALE, h * SCALE);
   };
 
-  // Phòng Boss vẽ bằng mã: tường, thảm; lối vào ở hàng 7-9 có cửa kính.
-  function bossRoom() {
-    fill('#161e2b', OFFICE_W, 0, W - OFFICE_W, 192);
-    fill('#283750', 320, 8, 80, 24);
-    fill('#000', 320, 31, 80, 1);
-    fill('#2f5d54', 320, 32, 80, 160);
-    for (let y = 32; y < 192; y += 16) fill('#2a5249', 320, y, 80, 1);
-    for (let x = 320; x < 400; x += 16) fill('#2a5249', x, 32, 1, 160);
-    fill('#283750', 320, 192, 80, 6); // tường dưới
-    fill('#3f6990', GLASS.x, GLASS.y, GLASS.w, GLASS.h); // sàn dưới cửa
-    fill('#283750', 304, 88, 16, 24); // đầu tường trên cửa
-    fill('#000', 304, 111, 16, 1);
-    g.font = '600 12px system-ui, sans-serif';
-    g.textAlign = 'left';
-    g.fillStyle = '#c9d4ff';
-    g.fillText('PHÒNG BOSS', 324 * SCALE, 117 * SCALE);
-  }
-
   // Cửa kính trượt: hai cánh khép lại khi Boss ở xa, tách ra hai bên khi Boss lại gần.
   function glassDoor(open) {
-    const gap = 3 + 21 * open; // độ rộng khe giữa hai cánh, tính bằng pixel bản đồ
+    const gap = 2 + (GLASS.h - 2) * open; // độ rộng khe giữa hai cánh, tính bằng pixel bản đồ
     const leaf = (GLASS.h - gap) / 2;
     for (const y of [GLASS.y, GLASS.y + GLASS.h - leaf]) {
       g.fillStyle = 'rgba(150,220,255,0.38)';
@@ -159,63 +118,35 @@ export function officeScene(canvas, { onPick, onAct, onBoard, onTv, onFiles, onP
     fill('#7b8aa6', GLASS.x, GLASS.y + GLASS.h, GLASS.w, 1);
   }
 
-  // Phòng họp vẽ bằng mã: tường, sàn và lối vào ở cột 12-13.
-  function meetingRoom() {
-    fill('#161e2b', 0, 192, OFFICE_W, H - 192);
-    fill('#283750', 16, 196, OFFICE_W - 32, 28);
-    fill('#4a5a7a', 16, 224, OFFICE_W - 32, H - 228);
-    for (let x = 16; x < OFFICE_W - 16; x += 16) fill('#44536f', x, 224, 1, H - 228);
-    fill('#4a5a7a', 192, 192, 32, 32); // lối vào
-    g.font = '600 18px system-ui, sans-serif';
-    g.textAlign = 'left';
-    g.fillStyle = '#c9d4ff';
-    g.fillText('PHÒNG HỌP', 24 * SCALE, 213 * SCALE);
-  }
-
-  function table() {
-    fill('#5a3720', TABLE.x, TABLE.y, TABLE.w, TABLE.h);
-    fill('#a9713f', TABLE.x + 2, TABLE.y + 2, TABLE.w - 4, TABLE.h - 8);
-    for (const x of [132, 180]) {
-      fill('#eee9dc', x, TABLE.y + 6, 8, 5);
-      fill('#eee9dc', x, TABLE.y + 16, 8, 5);
-    }
-  }
-
+  // Màn hình tiến độ trên tường phòng họp: phủ lên màn hình vẽ sẵn.
   function tv() {
-    fill('#0b0e15', TV.x, TV.y, TV.w, TV.h);
-    fill('#16304a', TV.x + 2, TV.y + 2, TV.w - 4, TV.h - 4);
-    g.font = '600 12px system-ui, sans-serif';
+    fill('#0b141c', TV.x, TV.y, TV.w, TV.h);
+    fill('#12303f', TV.x + 1, TV.y + 1, TV.w - 2, TV.h - 2);
+    g.font = '600 11px system-ui, sans-serif';
     g.textAlign = 'center';
     g.fillStyle = '#eceff7';
-    g.fillText('TIẾN ĐỘ', (TV.x + TV.w / 2) * SCALE, (TV.y + 8) * SCALE);
+    g.fillText('TIẾN ĐỘ', (TV.x + TV.w / 2) * SCALE, (TV.y + 6.5) * SCALE);
     progress.slice(0, 3).forEach((p, i) => {
-      const y = TV.y + 11 + i * 4;
-      fill('#31425c', TV.x + 6, y, TV.w - 12, 2);
-      fill(['#e8b94a', '#6fd08c', '#6fb4ff'][i], TV.x + 6, y, ((TV.w - 12) * p.percent) / 100, 2);
+      const y = TV.y + 9 + i * 3.4;
+      fill('#31425c', TV.x + 5, y, TV.w - 10, 1.8);
+      fill(['#e8b94a', '#6fd08c', '#6fb4ff'][i], TV.x + 5, y, ((TV.w - 10) * p.percent) / 100, 1.8);
     });
   }
 
+  // Tủ hồ sơ đã có trong nền, chỉ thêm nhãn.
   function files() {
-    fill('#2b3242', FILES.x, FILES.y, FILES.w, FILES.h);
-    for (const y of [FILES.y + 2, FILES.y + 14]) {
-      fill('#8b93a7', FILES.x + 2, y, FILES.w - 4, 11);
-      fill('#2b3242', FILES.x + 12, y + 6, 8, 2);
-    }
-    fill('#e8b94a', FILES.x + 6, FILES.y - 3, 12, 5); // bìa hồ sơ ló ra
     label('Hồ sơ', FILES.x + FILES.w / 2, FILES.y - 1, '#ffd76a');
   }
 
-  // Ghế và bàn, xếp lớp theo chiều dọc như đồ đạc khác.
-  function meetingFurniture(images) {
-    const benches = ['db', 'be', 'fe', 'tt'].map((id) => {
-      const [x, y] = MEETING_SEATS[id].pos;
-      return { z: y - 2, paint: () => sprite(images.CUSHIONED_BENCH, x - 8, y - 14) };
-    });
-    const chairs = [[BOSS_SEAT, false], [MEETING_SEATS.dp, true]].map(([seat, flip]) => {
-      const [x, y] = seat.pos;
-      return { z: y - 2, paint: () => sprite(images.WOODEN_CHAIR_SIDE, x - 8, y - 28, flip) };
-    });
-    return [{ z: TABLE.y + TABLE.h - 4, paint: table }, ...benches, ...chairs];
+  // Màn hình máy tính sáng lên khi vai đó có việc, và máy của Boss sáng khi đang mở.
+  function glow(poses, time) {
+    const rects = poses.filter(([, p]) => p.state === 'work').map(([id]) => SEATS[id].glow);
+    if (pcOpen || near === 'pc') rects.push([PC.x + 1, PC.y + 1, PC.w - 2, PC.h - 6]);
+    for (const rect of rects) {
+      const alpha = still ? 0.3 : 0.22 + 0.1 * Math.sin(time / 230 + rect[0]);
+      g.fillStyle = `rgba(110, 225, 255, ${alpha})`;
+      g.fillRect(...rect.map((v) => v * SCALE));
+    }
   }
 
   // Khung hình theo hành động: đi bộ, đứng, ngồi gõ phím, hoặc ngồi chờ giúp.
@@ -227,7 +158,7 @@ export function officeScene(canvas, { onPick, onAct, onBoard, onTv, onFiles, onP
     return 1;
   }
 
-  function start(images, scene) {
+  function start(images) {
     let last;
     function draw(time) {
       // Chưa biết ai đang có việc thì đứng yên, kẻo nhân vật đang ngồi máy bị cho đứng dậy.
@@ -237,9 +168,8 @@ export function officeScene(canvas, { onPick, onAct, onBoard, onTv, onFiles, onP
       const moving = boss.step(dt);
       g.imageSmoothingEnabled = false;
       g.clearRect(0, 0, canvas.width, canvas.height);
-      sprite(images.bg, 0, 0);
-      bossRoom();
-      meetingRoom();
+      if (images.bg) sprite(images.bg, 0, 0);
+      else fill('#14161f', 0, 0, W, H);
       tv();
       files();
       whiteboard();
@@ -251,16 +181,8 @@ export function officeScene(canvas, { onPick, onAct, onBoard, onTv, onFiles, onP
         const c = crew[id];
         return [id, { ...c, state: states[id], frame: frameOf(c.anim, time) }];
       });
-      const layers = scene.map((item) => {
-        let image = images[item.img];
-        const lit = poses.some(
-          ([id, p]) => p.state === 'work' && SEATS[id].pc?.[0] === item.x && SEATS[id].pc[1] === item.y,
-        );
-        const bossPc = item.x === PC.x && item.y === PC.y && (pcOpen || near === 'pc');
-        if (lit || bossPc) image = images[`PC_FRONT_ON_${still ? 1 : 1 + (Math.floor(time / 250) % 3)}`];
-        return { z: item.z, paint: () => sprite(image, item.x, item.y, item.flip) };
-      });
-      layers.push(...meetingFurniture(images));
+      glow(poses, time);
+      const layers = [];
       for (const [id, p] of poses) {
         const [x, y] = p.pos;
         const row = ROW[p.dir === 'left' ? 'right' : p.dir];
@@ -296,7 +218,7 @@ export function officeScene(canvas, { onPick, onAct, onBoard, onTv, onFiles, onP
       }
       const hint = near && ({ tv: 'xem tiến độ', files: 'mở hồ sơ', pc: 'mở máy tính' }[near] ?? `giao việc ${NAMES[near]}`);
       if (hint !== nearShown) onNear?.((nearShown = hint) ?? null);
-      const bossNearDoor = Math.hypot(bx - (GLASS.x + 8), by - (GLASS.y + 24)) < 34;
+      const bossNearDoor = Math.hypot(bx - (GLASS.x + GLASS.w / 2), by - (GLASS.y + GLASS.h / 2)) < 34;
       doorOpen += ((bossNearDoor ? 1 : 0) - doorOpen) * Math.min(1, dt * 8);
       layers.push({ z: GLASS.y + GLASS.h, paint: () => glassDoor(doorOpen) });
       layers.sort((a, b) => a.z - b.z).forEach((layer) => layer.paint());
@@ -319,22 +241,19 @@ export function officeScene(canvas, { onPick, onAct, onBoard, onTv, onFiles, onP
     requestAnimationFrame(draw);
   }
 
-  const json = (name) => fetch(`pixel/${name}.json`).then((res) => res.json());
-  Promise.all([json('scene'), json('walk')])
-    .then(async ([scene, walk]) => {
-      const names = new Set([
-        'bg',
-        ...scene.map((item) => item.img),
-        ...IDS.map((id) => `char_${id}`),
-        'char_boss',
-        'CUSHIONED_BENCH',
-        'WOODEN_CHAIR_SIDE',
-        ...[1, 2, 3].map((n) => `PC_FRONT_ON_${n}`),
-      ]);
-      const images = Object.fromEntries(await Promise.all([...names].map(async (n) => [n, await load(n)])));
-      boss = createBoss(walk, at(5, 15).map((v, i) => (i ? v - 2 : v)), saved.boss);
+  fetch('pixel/walk.json')
+    .then((res) => res.json())
+    .then(async (walk) => {
+      const names = ['bg', ...IDS.map((id) => `char_${id}`), 'char_boss'];
+      const images = Object.fromEntries(
+        await Promise.all(names.map(async (n) => [n, await load(n).catch((error) => {
+          if (n === 'bg') return null; // thiếu nền thì vẫn chạy trên nền tối
+          throw error;
+        })])),
+      );
+      boss = createBoss(walk, BOSS_START, saved.boss);
       crowd = createCrowd({ walk: closeBossRoom(walk), seats: SEATS, meetingSeats: MEETING_SEATS, still, saved: saved.crowd });
-      start(images, scene.filter((item) => item.img !== 'LARGE_PAINTING'));
+      start(images);
     })
     .catch((error) => {
       g.fillStyle = '#ffb4a9';

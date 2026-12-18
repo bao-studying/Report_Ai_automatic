@@ -80,7 +80,7 @@ dialog label { display: block; margin-bottom: 8px; }
 /* Màn hình cố định: không cuộn, canvas vừa khít khung nhìn cả dọc lẫn ngang. */
 html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
 #app { position: fixed; inset: 0; display: grid; place-items: center; background: #0e1017; container-type: size; }
-#office { display: block; width: min(100cqw, 100cqh * 26 / 19); height: auto; image-rendering: pixelated; touch-action: manipulation; cursor: pointer; outline: none; background: #14161f; }
+#office { display: block; width: min(100cqw, 100cqh * 37 / 19); height: auto; touch-action: manipulation; cursor: pointer; outline: none; background: #14161f; }
 #banner { position: absolute; top: 6px; left: 8px; font-size: .8rem; background: #14161fcc; padding: 2px 8px; border-radius: 99px; pointer-events: none; }
 #banner:empty { display: none; }
 #error { position: absolute; top: 28px; left: 8px; margin: 0; font-size: .85rem; }

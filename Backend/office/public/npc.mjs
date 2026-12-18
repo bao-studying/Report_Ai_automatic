@@ -9,29 +9,32 @@ const RESUME_DELAY = 0.7;
 const GLANCES = ['down', 'left', 'right'];
 
 // Ô nhân vật rảnh khi chưa có ai điều động (toạ độ ô: [cột, hàng]).
-export const HOMES = { db: [12, 3], be: [11, 9], fe: [2, 6], dp: [11, 11], tt: [4, 11] };
+export const HOMES = { db: [12, 5], be: [16, 5], fe: [11, 8], dp: [15, 8], tt: [13, 11] };
 
 // Chỗ để làm việc vặt, mỗi chỗ một người tại một thời điểm.
 export const SPOTS = [
-  { id: 'sach-1', cell: [2, 2], dir: 'up', anim: 'read', bubble: '📖', time: [6, 10] },
-  { id: 'sach-2', cell: [8, 2], dir: 'up', anim: 'read', bubble: '📖', time: [6, 10] },
-  { id: 'dong-ho', cell: [5, 2], dir: 'up', anim: 'stand', bubble: '🕐', time: [2, 4] },
-  { id: 'tranh', cell: [12, 2], dir: 'up', anim: 'stand', bubble: '🖼️', time: [3, 5] },
-  { id: 'cay-1', cell: [9, 2], dir: 'up', anim: 'stand', bubble: '🌱', time: [3, 5] },
-  { id: 'cay-2', cell: [17, 2], dir: 'right', anim: 'stand', bubble: '🌱', time: [3, 5] },
-  { id: 'ca-phe-1', cell: [12, 6], dir: 'right', anim: 'stand', bubble: '☕', time: [4, 7] },
-  { id: 'ca-phe-2', cell: [17, 5], dir: 'left', anim: 'stand', bubble: '☕', time: [4, 7] },
+  { id: 'may-chu', cell: [11, 6], dir: 'left', anim: 'stand', bubble: '🖥️', time: [3, 5] },
+  { id: 'ca-phe-1', cell: [26, 6], dir: 'right', anim: 'stand', bubble: '☕', time: [4, 7] },
+  { id: 'ca-phe-2', cell: [26, 4], dir: 'right', anim: 'stand', bubble: '☕', time: [4, 7] },
+  { id: 'cay', cell: [21, 8], dir: 'left', anim: 'stand', bubble: '🌱', time: [3, 5] },
+  { id: 'game', cell: [29, 4], dir: 'up', anim: 'stand', bubble: '🎮', time: [5, 9] },
+  { id: 'bong-ro', cell: [30, 5], dir: 'right', anim: 'stand', bubble: '🏀', time: [4, 7] },
+  { id: 'ho-so', cell: [24, 14], dir: 'up', anim: 'read', bubble: '📁', time: [3, 5] },
+  { id: 'tien-do', cell: [16, 14], dir: 'up', anim: 'read', bubble: '📊', time: [3, 5] },
 ];
-// Ghế ngồi nghỉ: pos là chỗ ngồi (pixel), z là lớp vẽ so với đồ đạc.
+// Ghế ngồi nghỉ: pos là chỗ ngồi (pixel logic).
 // owner: ghế làm việc của người đó, họ có việc thì người khác phải đứng dậy.
 const seatAt = (id, x, y, dir, extra) => ({ id, pos: [x, y], dir, ...extra });
 export const SIT_SPOTS = [
-  seatAt('ghe-go', 56, 126, 'right', { z: 145 }),
-  seatAt('sofa-tren-1', 232, 80, 'down', { z: 81 }),
-  seatAt('sofa-tren-2', 248, 80, 'down', { z: 81 }),
-  seatAt('sofa-trai', 217, 108, 'right', { z: 113 }),
-  seatAt('sofa-phai', 263, 108, 'left', { z: 113 }),
-  seatAt('sofa-duoi', 240, 123, 'up', { z: 125 }),
+  seatAt('ghe-ban-6', 247, 189, 'up'),
+  seatAt('sofa-tren-1', 367, 78, 'down'),
+  seatAt('sofa-tren-2', 382, 78, 'down'),
+  seatAt('sofa-trai', 350, 107, 'right'),
+  seatAt('sofa-phai', 402, 107, 'left'),
+  seatAt('sofa-duoi', 368, 128, 'up'),
+  seatAt('ghe-bong-ro', 413, 50, 'left'),
+  seatAt('ghe-game-1', 452, 60, 'up'),
+  seatAt('ghe-game-2', 472, 60, 'up'),
 ];
 const SIT_BUBBLES = ['', '💭', '📱', '☕', '😌', '📖'];
 

@@ -1,17 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { findPath, cellOf, isFree, closeBossRoom } from '../office/public/path.mjs';
+import { findPath, cellOf, isFree, closeBossRoom, BOSS_ROOM_FROM_COL, BOSS_ROOM_FROM_ROW } from '../office/public/path.mjs';
+import { SEATS, BOSS_START, PC } from '../office/public/layout.mjs';
 import { MEETING_SEATS, BOSS_SEAT } from '../office/public/meeting.mjs';
 import { createCrowd, HOMES, SPOTS, STOP_RADIUS } from '../office/public/npc.mjs';
 import { createBoss } from '../office/public/boss.mjs';
 
 const walk = JSON.parse(fs.readFileSync(new URL('../office/public/pixel/walk.json', import.meta.url), 'utf8'));
-const at = (col, row) => [col * 16 + 8, (row - 9) * 16 + 14];
-const seats = {
-  db: { pos: at(3, 14), dir: 'up' }, be: { pos: at(7, 14), dir: 'up' }, fe: { pos: at(3, 18), dir: 'right' },
-  dp: { pos: at(7, 16), dir: 'left' }, tt: { pos: at(7, 18), dir: 'left' },
-};
+const seats = SEATS;
 const seeded = (seed) => () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
 
 test('nơi ở và chỗ làm việc vặt đều đi được và nối được với nhau', () => {
@@ -120,25 +117,28 @@ test('dữ liệu lưu bị hỏng thì bắt đầu lại như mới', () => {
 });
 
 test('tải lại trang: Boss đứng đúng chỗ và đi tiếp đường đang đi', () => {
-  const before = createBoss(walk, [88, 100]);
-  before.walkTo(200, 100);
+  const before = createBoss(walk, BOSS_START);
+  before.walkTo(BOSS_START[0] + 60, BOSS_START[1]);
   for (let i = 0; i < 10; i++) before.step(0.05);
-  const after = createBoss(walk, [88, 100], reload(before.snapshot()));
+  const after = createBoss(walk, BOSS_START, reload(before.snapshot()));
   assert.deepEqual(after.pos, before.pos);
   for (let i = 0; i < 200; i++) { before.step(0.05); after.step(0.05); }
   assert.deepEqual(after.pos, before.pos);
 });
 
 test('phòng Boss: Boss vào được tới máy tính, nhân vật khác bị chặn ở cửa kính', () => {
-  const stand = [Math.floor(360 / 16), Math.floor(92 / 16)];
+  const stand = cellOf(PC.stand);
   assert.ok(isFree(walk, ...stand));
   assert.ok(findPath(walk, HOMES.fe, stand), 'Boss đi từ văn phòng tới máy tính');
-  assert.ok(!isFree(walk, 22, 3) && !isFree(walk, 22, 4), 'bàn Boss không đi xuyên được');
-  assert.equal(walk[0].length, 26);
+  assert.ok(!isFree(walk, ...cellOf([PC.x + 25, PC.y + 16])), 'bàn Boss không đi xuyên được');
+  assert.equal(walk[0].length, 37);
   const closed = closeBossRoom(walk);
   assert.equal(findPath(closed, HOMES.fe, stand), null);
   const crowd = createCrowd({ walk: closed, seats, rand: seeded(5) });
   for (let i = 0; i < 6000; i++) {
-    for (const p of Object.values(crowd.update(0.05, {}))) assert.ok(cellOf(p.pos)[0] < 19, `vào phòng Boss ${cellOf(p.pos)}`);
+    for (const p of Object.values(crowd.update(0.05, {}))) {
+      const [col, row] = cellOf(p.pos);
+      assert.ok(!(col >= BOSS_ROOM_FROM_COL && row >= BOSS_ROOM_FROM_ROW), `vào phòng Boss ${[col, row]}`);
+    }
   }
 });
