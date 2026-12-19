@@ -1,4 +1,4 @@
-// Tìm đường trên lưới ô của bản đồ (world.mjs), dùng chung cho Boss và nhân vật.
+// Tìm đường trên lưới ô của bản đồ (walk.json), dùng chung cho Boss và nhân vật.
 export const T = 16;
 
 export const isFree = (walk, col, row) => walk[row]?.[col] === '1';
@@ -47,3 +47,9 @@ export function nearestFree(walk, cell) {
   });
   return best;
 }
+
+// Phòng Boss (cửa kính ở cột 27-28, hàng 10-11, và các ô sau đó) chỉ Boss vào được: nhân vật khác coi đó là tường.
+export const BOSS_ROOM_FROM_COL = 28;
+export const BOSS_ROOM_FROM_ROW = 10;
+export const closeBossRoom = (walk) =>
+  walk.map((row, r) => (r < BOSS_ROOM_FROM_ROW ? row : row.slice(0, BOSS_ROOM_FROM_COL).padEnd(row.length, '0')));

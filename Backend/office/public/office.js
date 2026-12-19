@@ -1,8 +1,7 @@
-// Văn phòng pixel: không gian vẽ hoàn toàn bằng code (world.mjs, paint.mjs), nhân vật từ pixel-agents (xem pixel/CREDITS.txt).
+// Văn phòng pixel: nền vẽ sẵn (pixel/bg.webp), nhân vật từ pixel-agents (xem pixel/CREDITS.txt).
 import { createBoss } from './boss.mjs';
 import { createCrowd } from './npc.mjs';
-import { NPC_WALK, WALK } from './world.mjs';
-import { depthLayers, paintBase } from './paint.mjs';
+import { closeBossRoom } from './path.mjs';
 import { BOSS_SEAT, MEETING_SEATS } from './meeting.mjs';
 import { BOARD, BOSS_START, FILES, GLASS, H, PC, SCALE, SEATS, TV, W } from './layout.mjs';
 
@@ -11,7 +10,7 @@ const NAMES = { db: 'Dữ liệu', be: 'Logic', fe: 'Giao diện', dp: 'Điều 
 const ROW = { down: 0, up: 1, right: 2 };
 // Trạng thái văn phòng lưu trên trình duyệt này, để tải lại trang không bị làm lại từ đầu.
 // Bản đồ đã đổi nên dùng khoá mới, tránh dùng lại toạ độ của bản đồ cũ.
-const SAVE_KEY = 'finsight_office_scene_v3';
+const SAVE_KEY = 'finsight_office_scene_v2';
 function readSaved() {
   try {
     return JSON.parse(localStorage.getItem(SAVE_KEY)) ?? {};
@@ -27,7 +26,7 @@ const load = (name) =>
     const image = new Image();
     image.onload = () => resolve(image);
     image.onerror = () => reject(new Error(`Không tải được hình ${name}`));
-    image.src = `pixel/${name}.png`;
+    image.src = `pixel/${name === 'bg' ? 'bg.webp' : `${name}.png`}`;
   });
 
 export function officeScene(canvas, { onPick, onAct, onBoard, onTv, onFiles, onPc, onNear }) {
@@ -42,7 +41,6 @@ export function officeScene(canvas, { onPick, onAct, onBoard, onTv, onFiles, onP
   let names = {}; // tên đặt trong hồ sơ, hiện trên đầu nhân vật
   const drawn = {}; // vị trí nhân vật ở khung hình cuối, để bấm trúng
   let boss;
-  let base; // phần cố định của văn phòng, vẽ một lần
   let crowd;
   let loaded = false; // đã nhận việc từ bảng task
   const saved = readSaved();
@@ -170,7 +168,13 @@ export function officeScene(canvas, { onPick, onAct, onBoard, onTv, onFiles, onP
       const moving = boss.step(dt);
       g.imageSmoothingEnabled = false;
       g.clearRect(0, 0, canvas.width, canvas.height);
-      g.drawImage(base, 0, 0);
+      if (images.bg) {
+        // Nền đã vẽ sẵn đúng kích thước canvas (tỉ lệ 2), không nhân thêm SCALE.
+        g.imageSmoothingEnabled = true;
+        g.drawImage(images.bg, 0, 0, canvas.width, canvas.height);
+        g.imageSmoothingEnabled = false;
+      }
+      else fill('#14161f', 0, 0, W, H);
       tv();
       files();
       whiteboard();
@@ -221,18 +225,7 @@ export function officeScene(canvas, { onPick, onAct, onBoard, onTv, onFiles, onP
       if (hint !== nearShown) onNear?.((nearShown = hint) ?? null);
       const bossNearDoor = Math.hypot(bx - (GLASS.x + GLASS.w / 2), by - (GLASS.y + GLASS.h / 2)) < 34;
       doorOpen += ((bossNearDoor ? 1 : 0) - doorOpen) * Math.min(1, dt * 8);
-      layers.push({ z: GLASS.y + GLASS.h + 2, paint: () => glassDoor(doorOpen) });
-      for (const item of depthLayers) {
-        layers.push({
-          z: item.z,
-          paint: () => {
-            g.save();
-            g.scale(SCALE, SCALE);
-            item.paint(g, time);
-            g.restore();
-          },
-        });
-      }
+      layers.push({ z: GLASS.y + GLASS.h, paint: () => glassDoor(doorOpen) });
       layers.sort((a, b) => a.z - b.z).forEach((layer) => layer.paint());
       // Nhãn vẽ sau cùng để không bị đồ đạc che.
       for (const [id, p] of poses) {
@@ -253,20 +246,18 @@ export function officeScene(canvas, { onPick, onAct, onBoard, onTv, onFiles, onP
     requestAnimationFrame(draw);
   }
 
-  Promise.resolve()
-    .then(async () => {
+  fetch('pixel/walk.json')
+    .then((res) => res.json())
+    .then(async (walk) => {
+      const names = ['bg', ...IDS.map((id) => `char_${id}`), 'char_boss'];
       const images = Object.fromEntries(
-        await Promise.all([...IDS.map((id) => `char_${id}`), 'char_boss'].map(async (n) => [n, await load(n)])),
+        await Promise.all(names.map(async (n) => [n, await load(n).catch((error) => {
+          if (n === 'bg') return null; // thiếu nền thì vẫn chạy trên nền tối
+          throw error;
+        })])),
       );
-      base = document.createElement('canvas');
-      base.width = canvas.width;
-      base.height = canvas.height;
-      const bg = base.getContext('2d');
-      bg.scale(SCALE, SCALE);
-      paintBase(bg);
-      const walk = WALK;
       boss = createBoss(walk, BOSS_START, saved.boss);
-      crowd = createCrowd({ walk: NPC_WALK, seats: SEATS, meetingSeats: MEETING_SEATS, still, saved: saved.crowd });
+      crowd = createCrowd({ walk: closeBossRoom(walk), seats: SEATS, meetingSeats: MEETING_SEATS, still, saved: saved.crowd });
       start(images);
     })
     .catch((error) => {
