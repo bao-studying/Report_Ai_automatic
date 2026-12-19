@@ -9,7 +9,7 @@ const RESUME_DELAY = 0.7;
 const GLANCES = ['down', 'left', 'right'];
 
 // Ô nhân vật rảnh khi chưa có ai điều động (toạ độ ô: [cột, hàng]).
-export const HOMES = { db: [12, 5], be: [16, 5], fe: [11, 8], dp: [15, 8], tt: [13, 11] };
+export const HOMES = { db: [12, 5], be: [16, 5], fe: [12, 9], dp: [15, 9], tt: [13, 11] };
 
 // Chỗ để làm việc vặt, mỗi chỗ một người tại một thời điểm.
 export const SPOTS = [

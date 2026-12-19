@@ -149,6 +149,55 @@ export function officeScene(canvas, { onPick, onAct, onBoard, onTv, onFiles, onP
     }
   }
 
+  // Ánh sáng: các nguồn sáng trong ảnh nền (đèn sàn, nến, màn hình arcade) nhấp nháy nhẹ, tối dần ở rìa.
+  const LIGHTS = [
+    [318, 74, 34, '255,196,120', 0.2],
+    [350, 120, 22, '255,184,100', 0.22],
+    [401, 117, 22, '255,184,100', 0.22],
+    [452, 36, 30, '90,170,255', 0.2],
+    [476, 36, 30, '255,110,150', 0.16],
+    [506, 36, 32, '120,255,170', 0.16],
+    [512, 150, 70, '255,214,130', 0.1],
+    [384, 14, 60, '255,230,200', 0.1],
+  ];
+  function ambient(time, poses) {
+    g.save();
+    g.scale(SCALE, SCALE);
+    g.globalCompositeOperation = 'lighter';
+    const lights = LIGHTS.map(([x, y, r, rgb, a]) => [x, y, r, rgb, a]);
+    // Quầng sáng từ màn hình đang chạy rọi xuống bàn.
+    for (const [id, p] of poses) if (p.state === 'work') lights.push([SEATS[id].glow[0] + 19, SEATS[id].glow[1] + 18, 30, '110,225,255', 0.16]);
+    if (pcOpen || near === 'pc') lights.push([PC.x + PC.w / 2, PC.y + 20, 36, '110,225,255', 0.16]);
+    for (const [x, y, r, rgb, a] of lights) {
+      const k = still ? 1 : 0.85 + 0.15 * Math.sin(time / 420 + x * 0.37);
+      const grad = g.createRadialGradient(x, y, 0, x, y, r);
+      grad.addColorStop(0, `rgba(${rgb},${a * k})`);
+      grad.addColorStop(1, `rgba(${rgb},0)`);
+      g.fillStyle = grad;
+      g.fillRect(x - r, y - r, r * 2, r * 2);
+    }
+    g.globalCompositeOperation = 'source-over';
+    const vignette = g.createRadialGradient(W / 2, H / 2, H * 0.45, W / 2, H / 2, W * 0.62);
+    vignette.addColorStop(0, 'rgba(0,0,0,0)');
+    vignette.addColorStop(1, 'rgba(0,0,0,0.38)');
+    g.fillStyle = vignette;
+    g.fillRect(0, 0, W, H);
+    g.restore();
+  }
+
+  // Bóng đổ dưới chân: ngồi thì nhỏ và mờ hơn.
+  function shadow(x, y, seated) {
+    return {
+      z: y + 1,
+      paint: () => {
+        g.fillStyle = `rgba(0,0,0,${seated ? 0.16 : 0.32})`;
+        g.beginPath();
+        g.ellipse(x * SCALE, (y + 1) * SCALE, (seated ? 6 : 6.5) * SCALE, 2.4 * SCALE, 0, 0, Math.PI * 2);
+        g.fill();
+      },
+    };
+  }
+
   // Khung hình theo hành động: đi bộ, đứng, ngồi gõ phím, hoặc ngồi chờ giúp.
   function frameOf(anim, time) {
     if (still) return anim === 'work' || anim === 'sit' ? 3 : 1;
@@ -192,6 +241,7 @@ export function officeScene(canvas, { onPick, onAct, onBoard, onTv, onFiles, onP
         const [x, y] = p.pos;
         const row = ROW[p.dir === 'left' ? 'right' : p.dir];
         drawn[id] = p.pos;
+        layers.push(shadow(x, y, p.anim === 'sit' || p.anim === 'work' || p.anim === 'help'));
         layers.push({
           z: p.z ?? y + 2,
           paint: () =>
@@ -202,6 +252,7 @@ export function officeScene(canvas, { onPick, onAct, onBoard, onTv, onFiles, onP
       const [bx, by] = seated ? BOSS_SEAT.pos : boss.pos;
       const bossDir = seated ? BOSS_SEAT.dir : boss.dir;
       const bossFrame = seated ? 3 : moving ? [0, 1, 2, 1][Math.floor(time / 130) % 4] : 1;
+      layers.push(shadow(bx, by, seated));
       layers.push({
         z: by + 2,
         paint: () =>
@@ -227,6 +278,7 @@ export function officeScene(canvas, { onPick, onAct, onBoard, onTv, onFiles, onP
       doorOpen += ((bossNearDoor ? 1 : 0) - doorOpen) * Math.min(1, dt * 8);
       layers.push({ z: GLASS.y + GLASS.h, paint: () => glassDoor(doorOpen) });
       layers.sort((a, b) => a.z - b.z).forEach((layer) => layer.paint());
+      ambient(time, poses);
       // Nhãn vẽ sau cùng để không bị đồ đạc che.
       for (const [id, p] of poses) {
         const [x, y] = p.pos;

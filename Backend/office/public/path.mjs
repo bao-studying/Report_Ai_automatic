@@ -49,7 +49,7 @@ export function nearestFree(walk, cell) {
 }
 
 // Phòng Boss (cửa kính ở cột 27-28, hàng 10-11, và các ô sau đó) chỉ Boss vào được: nhân vật khác coi đó là tường.
-export const BOSS_ROOM_FROM_COL = 28;
-export const BOSS_ROOM_FROM_ROW = 10;
+export const BOSS_ROOM_FROM_COL = 27;
+export const BOSS_ROOM_FROM_ROW = 8;
 export const closeBossRoom = (walk) =>
   walk.map((row, r) => (r < BOSS_ROOM_FROM_ROW ? row : row.slice(0, BOSS_ROOM_FROM_COL).padEnd(row.length, '0')));
