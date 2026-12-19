@@ -3,7 +3,7 @@ import { createBoss } from './boss.mjs';
 import { createCrowd } from './npc.mjs';
 import { closeBossRoom } from './path.mjs';
 import { BOSS_SEAT, MEETING_SEATS } from './meeting.mjs';
-import { BOARD, BOSS_START, FILES, GLASS, H, PC, SCALE, SEATS, TV, W } from './layout.mjs';
+import { BOARD, BOSS_START, FILES, GLASS, H, OCCLUDERS, PC, SCALE, SEATS, TV, W } from './layout.mjs';
 
 const IDS = ['db', 'be', 'fe', 'dp', 'tt'];
 const NAMES = { db: 'Dữ liệu', be: 'Logic', fe: 'Giao diện', dp: 'Điều phối', tt: 'Thực tập' };
@@ -277,6 +277,14 @@ export function officeScene(canvas, { onPick, onAct, onBoard, onTv, onFiles, onP
       const bossNearDoor = Math.hypot(bx - (GLASS.x + GLASS.w / 2), by - (GLASS.y + GLASS.h / 2)) < 34;
       doorOpen += ((bossNearDoor ? 1 : 0) - doorOpen) * Math.min(1, dt * 8);
       layers.push({ z: GLASS.y + GLASS.h, paint: () => glassDoor(doorOpen) });
+      if (images.bg) {
+        for (const { box: [x, y, w, h], z } of OCCLUDERS) {
+          layers.push({
+            z,
+            paint: () => g.drawImage(images.bg, x * SCALE, y * SCALE, w * SCALE, h * SCALE, x * SCALE, y * SCALE, w * SCALE, h * SCALE),
+          });
+        }
+      }
       layers.sort((a, b) => a.z - b.z).forEach((layer) => layer.paint());
       ambient(time, poses);
       // Nhãn vẽ sau cùng để không bị đồ đạc che.

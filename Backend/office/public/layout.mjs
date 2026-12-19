@@ -30,3 +30,19 @@ export const FILES = { x: 386, y: 197, w: 28, h: 26, stand: [392, 236] };
 export const PC = { x: 490, y: 164, w: 54, h: 22, stand: [520, 204] };
 // Cửa kính vào phòng Boss: chỉ Boss ra vào được, tự mở khi Boss đứng gần.
 export const GLASS = { x: 439, y: 167, w: 16, h: 24 };
+
+// Vật cao trong ảnh nền: cắt đúng khoảng ảnh đó vẽ lại phía trên nhân vật khi nhân vật đứng sau nó.
+// [x, y, rộng, cao] theo pixel logic; z là hàng chân của vật (nhân vật có chân thấp hơn z thì đứng trước).
+export const OCCLUDERS = [
+  { box: [312, 127, 18, 29], z: 156 }, // cây phòng nghỉ, trái
+  { box: [420, 125, 19, 25], z: 150 }, // cây phòng nghỉ, phải
+  { box: [312, 17, 18, 28], z: 45 }, // cây góc trên trái phòng nghỉ
+  { box: [425, 19, 12, 24], z: 43 }, // cây góc trên phải phòng nghỉ
+  { box: [154, 12, 14, 28], z: 40 }, // cây phòng máy tính, trên trái
+  { box: [281, 12, 14, 28], z: 40 }, // cây phòng máy tính, trên phải
+  { box: [154, 131, 14, 23], z: 154 }, // cây phòng máy tính, dưới trái
+  { box: [456, 227, 14, 28], z: 255 }, // cây phòng Boss, trái
+  { box: [562, 227, 13, 28], z: 255 }, // cây phòng Boss, phải
+  { box: [492, 60, 23, 48], z: 108 }, // trụ rổ bóng
+  { box: [232, 239, 127, 34], z: 273 }, // bàn họp che người ngồi phía sau
+];
